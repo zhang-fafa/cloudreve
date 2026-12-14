@@ -171,6 +171,11 @@ func (mc *MetadataCreate) check() error {
 	if _, ok := mc.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Metadata.name"`)}
 	}
+	if v, ok := mc.mutation.Name(); ok {
+		if err := metadata.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Metadata.name": %w`, err)}
+		}
+	}
 	if _, ok := mc.mutation.Value(); !ok {
 		return &ValidationError{Name: "value", err: errors.New(`ent: missing required field "Metadata.value"`)}
 	}

@@ -257,6 +257,34 @@ const (
 	CodeAnonymouseAccessDenied = 40088
 	// CodeInsufficientScope OAuth token scope insufficient
 	CodeInsufficientScope = 40089
+	// CodeInteractInvalidBizType unsupported interaction business type
+	CodeInteractInvalidBizType = 40090
+	// CodeInteractTooFrequent interaction requests are too frequent
+	CodeInteractTooFrequent = 40091
+	// CodeInteractServiceBusy interaction service is temporarily unavailable
+	CodeInteractServiceBusy = 40092
+	// CodeDanmakuDisabled danmaku feature is disabled
+	CodeDanmakuDisabled = 40110
+	// CodeDanmakuRejected danmaku content was rejected by moderation
+	CodeDanmakuRejected = 40111
+	// CodeDanmakuTooFrequent danmaku requests are too frequent
+	CodeDanmakuTooFrequent = 40112
+	// CodeDanmakuForbidden the user cannot operate this danmaku
+	CodeDanmakuForbidden = 40113
+	// CodeDanmakuNotFound target danmaku or file does not exist
+	CodeDanmakuNotFound = 40114
+	// CodeDanmakuPositionOutOfRange danmaku position exceeds video duration
+	CodeDanmakuPositionOutOfRange = 40115
+	// CodeDanmakuDuplicate duplicate danmaku content
+	CodeDanmakuDuplicate = 40116
+	// CodeDanmakuInvalidOption invalid mode/color/font size
+	CodeDanmakuInvalidOption = 40117
+	// CodeDanmakuInvalidTicket websocket ticket is invalid or expired
+	CodeDanmakuInvalidTicket = 40118
+	// CodeDanmakuRoomFull danmaku room connection limit reached
+	CodeDanmakuRoomFull = 40119
+	// CodeDanmakuReportDuplicate duplicate or too frequent report
+	CodeDanmakuReportDuplicate = 40120
 	// CodeDBError 数据库操作失败
 	CodeDBError = 50001
 	// CodeEncryptError 加密失败

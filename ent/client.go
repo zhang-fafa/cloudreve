@@ -15,13 +15,19 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmaku"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmakublock"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/interactionreport"
+	"github.com/cloudreve/Cloudreve/v4/ent/likecount"
+	"github.com/cloudreve/Cloudreve/v4/ent/likerecord"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/cloudreve/Cloudreve/v4/ent/moderationlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthclient"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthgrant"
@@ -40,6 +46,10 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// Danmaku is the client for interacting with the Danmaku builders.
+	Danmaku *DanmakuClient
+	// DanmakuBlock is the client for interacting with the DanmakuBlock builders.
+	DanmakuBlock *DanmakuBlockClient
 	// DavAccount is the client for interacting with the DavAccount builders.
 	DavAccount *DavAccountClient
 	// DirectLink is the client for interacting with the DirectLink builders.
@@ -52,8 +62,16 @@ type Client struct {
 	FsEvent *FsEventClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
+	// InteractionReport is the client for interacting with the InteractionReport builders.
+	InteractionReport *InteractionReportClient
+	// LikeCount is the client for interacting with the LikeCount builders.
+	LikeCount *LikeCountClient
+	// LikeRecord is the client for interacting with the LikeRecord builders.
+	LikeRecord *LikeRecordClient
 	// Metadata is the client for interacting with the Metadata builders.
 	Metadata *MetadataClient
+	// ModerationLog is the client for interacting with the ModerationLog builders.
+	ModerationLog *ModerationLogClient
 	// Node is the client for interacting with the Node builders.
 	Node *NodeClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
@@ -83,13 +101,19 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.Danmaku = NewDanmakuClient(c.config)
+	c.DanmakuBlock = NewDanmakuBlockClient(c.config)
 	c.DavAccount = NewDavAccountClient(c.config)
 	c.DirectLink = NewDirectLinkClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.File = NewFileClient(c.config)
 	c.FsEvent = NewFsEventClient(c.config)
 	c.Group = NewGroupClient(c.config)
+	c.InteractionReport = NewInteractionReportClient(c.config)
+	c.LikeCount = NewLikeCountClient(c.config)
+	c.LikeRecord = NewLikeRecordClient(c.config)
 	c.Metadata = NewMetadataClient(c.config)
+	c.ModerationLog = NewModerationLogClient(c.config)
 	c.Node = NewNodeClient(c.config)
 	c.OAuthClient = NewOAuthClientClient(c.config)
 	c.OAuthGrant = NewOAuthGrantClient(c.config)
@@ -189,24 +213,30 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		DavAccount:    NewDavAccountClient(cfg),
-		DirectLink:    NewDirectLinkClient(cfg),
-		Entity:        NewEntityClient(cfg),
-		File:          NewFileClient(cfg),
-		FsEvent:       NewFsEventClient(cfg),
-		Group:         NewGroupClient(cfg),
-		Metadata:      NewMetadataClient(cfg),
-		Node:          NewNodeClient(cfg),
-		OAuthClient:   NewOAuthClientClient(cfg),
-		OAuthGrant:    NewOAuthGrantClient(cfg),
-		Passkey:       NewPasskeyClient(cfg),
-		Setting:       NewSettingClient(cfg),
-		Share:         NewShareClient(cfg),
-		StoragePolicy: NewStoragePolicyClient(cfg),
-		Task:          NewTaskClient(cfg),
-		User:          NewUserClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		Danmaku:           NewDanmakuClient(cfg),
+		DanmakuBlock:      NewDanmakuBlockClient(cfg),
+		DavAccount:        NewDavAccountClient(cfg),
+		DirectLink:        NewDirectLinkClient(cfg),
+		Entity:            NewEntityClient(cfg),
+		File:              NewFileClient(cfg),
+		FsEvent:           NewFsEventClient(cfg),
+		Group:             NewGroupClient(cfg),
+		InteractionReport: NewInteractionReportClient(cfg),
+		LikeCount:         NewLikeCountClient(cfg),
+		LikeRecord:        NewLikeRecordClient(cfg),
+		Metadata:          NewMetadataClient(cfg),
+		ModerationLog:     NewModerationLogClient(cfg),
+		Node:              NewNodeClient(cfg),
+		OAuthClient:       NewOAuthClientClient(cfg),
+		OAuthGrant:        NewOAuthGrantClient(cfg),
+		Passkey:           NewPasskeyClient(cfg),
+		Setting:           NewSettingClient(cfg),
+		Share:             NewShareClient(cfg),
+		StoragePolicy:     NewStoragePolicyClient(cfg),
+		Task:              NewTaskClient(cfg),
+		User:              NewUserClient(cfg),
 	}, nil
 }
 
@@ -224,31 +254,37 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		DavAccount:    NewDavAccountClient(cfg),
-		DirectLink:    NewDirectLinkClient(cfg),
-		Entity:        NewEntityClient(cfg),
-		File:          NewFileClient(cfg),
-		FsEvent:       NewFsEventClient(cfg),
-		Group:         NewGroupClient(cfg),
-		Metadata:      NewMetadataClient(cfg),
-		Node:          NewNodeClient(cfg),
-		OAuthClient:   NewOAuthClientClient(cfg),
-		OAuthGrant:    NewOAuthGrantClient(cfg),
-		Passkey:       NewPasskeyClient(cfg),
-		Setting:       NewSettingClient(cfg),
-		Share:         NewShareClient(cfg),
-		StoragePolicy: NewStoragePolicyClient(cfg),
-		Task:          NewTaskClient(cfg),
-		User:          NewUserClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		Danmaku:           NewDanmakuClient(cfg),
+		DanmakuBlock:      NewDanmakuBlockClient(cfg),
+		DavAccount:        NewDavAccountClient(cfg),
+		DirectLink:        NewDirectLinkClient(cfg),
+		Entity:            NewEntityClient(cfg),
+		File:              NewFileClient(cfg),
+		FsEvent:           NewFsEventClient(cfg),
+		Group:             NewGroupClient(cfg),
+		InteractionReport: NewInteractionReportClient(cfg),
+		LikeCount:         NewLikeCountClient(cfg),
+		LikeRecord:        NewLikeRecordClient(cfg),
+		Metadata:          NewMetadataClient(cfg),
+		ModerationLog:     NewModerationLogClient(cfg),
+		Node:              NewNodeClient(cfg),
+		OAuthClient:       NewOAuthClientClient(cfg),
+		OAuthGrant:        NewOAuthGrantClient(cfg),
+		Passkey:           NewPasskeyClient(cfg),
+		Setting:           NewSettingClient(cfg),
+		Share:             NewShareClient(cfg),
+		StoragePolicy:     NewStoragePolicyClient(cfg),
+		Task:              NewTaskClient(cfg),
+		User:              NewUserClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		DavAccount.
+//		Danmaku.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -271,9 +307,10 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FsEvent, c.Group, c.Metadata,
-		c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey, c.Setting, c.Share,
-		c.StoragePolicy, c.Task, c.User,
+		c.Danmaku, c.DanmakuBlock, c.DavAccount, c.DirectLink, c.Entity, c.File,
+		c.FsEvent, c.Group, c.InteractionReport, c.LikeCount, c.LikeRecord, c.Metadata,
+		c.ModerationLog, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey, c.Setting,
+		c.Share, c.StoragePolicy, c.Task, c.User,
 	} {
 		n.Use(hooks...)
 	}
@@ -283,9 +320,10 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FsEvent, c.Group, c.Metadata,
-		c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey, c.Setting, c.Share,
-		c.StoragePolicy, c.Task, c.User,
+		c.Danmaku, c.DanmakuBlock, c.DavAccount, c.DirectLink, c.Entity, c.File,
+		c.FsEvent, c.Group, c.InteractionReport, c.LikeCount, c.LikeRecord, c.Metadata,
+		c.ModerationLog, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey, c.Setting,
+		c.Share, c.StoragePolicy, c.Task, c.User,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -294,6 +332,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *DanmakuMutation:
+		return c.Danmaku.mutate(ctx, m)
+	case *DanmakuBlockMutation:
+		return c.DanmakuBlock.mutate(ctx, m)
 	case *DavAccountMutation:
 		return c.DavAccount.mutate(ctx, m)
 	case *DirectLinkMutation:
@@ -306,8 +348,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.FsEvent.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
+	case *InteractionReportMutation:
+		return c.InteractionReport.mutate(ctx, m)
+	case *LikeCountMutation:
+		return c.LikeCount.mutate(ctx, m)
+	case *LikeRecordMutation:
+		return c.LikeRecord.mutate(ctx, m)
 	case *MetadataMutation:
 		return c.Metadata.mutate(ctx, m)
+	case *ModerationLogMutation:
+		return c.ModerationLog.mutate(ctx, m)
 	case *NodeMutation:
 		return c.Node.mutate(ctx, m)
 	case *OAuthClientMutation:
@@ -328,6 +378,272 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// DanmakuClient is a client for the Danmaku schema.
+type DanmakuClient struct {
+	config
+}
+
+// NewDanmakuClient returns a client for the Danmaku from the given config.
+func NewDanmakuClient(c config) *DanmakuClient {
+	return &DanmakuClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `danmaku.Hooks(f(g(h())))`.
+func (c *DanmakuClient) Use(hooks ...Hook) {
+	c.hooks.Danmaku = append(c.hooks.Danmaku, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `danmaku.Intercept(f(g(h())))`.
+func (c *DanmakuClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Danmaku = append(c.inters.Danmaku, interceptors...)
+}
+
+// Create returns a builder for creating a Danmaku entity.
+func (c *DanmakuClient) Create() *DanmakuCreate {
+	mutation := newDanmakuMutation(c.config, OpCreate)
+	return &DanmakuCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Danmaku entities.
+func (c *DanmakuClient) CreateBulk(builders ...*DanmakuCreate) *DanmakuCreateBulk {
+	return &DanmakuCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DanmakuClient) MapCreateBulk(slice any, setFunc func(*DanmakuCreate, int)) *DanmakuCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DanmakuCreateBulk{err: fmt.Errorf("calling to DanmakuClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DanmakuCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DanmakuCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Danmaku.
+func (c *DanmakuClient) Update() *DanmakuUpdate {
+	mutation := newDanmakuMutation(c.config, OpUpdate)
+	return &DanmakuUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DanmakuClient) UpdateOne(d *Danmaku) *DanmakuUpdateOne {
+	mutation := newDanmakuMutation(c.config, OpUpdateOne, withDanmaku(d))
+	return &DanmakuUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DanmakuClient) UpdateOneID(id int) *DanmakuUpdateOne {
+	mutation := newDanmakuMutation(c.config, OpUpdateOne, withDanmakuID(id))
+	return &DanmakuUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Danmaku.
+func (c *DanmakuClient) Delete() *DanmakuDelete {
+	mutation := newDanmakuMutation(c.config, OpDelete)
+	return &DanmakuDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DanmakuClient) DeleteOne(d *Danmaku) *DanmakuDeleteOne {
+	return c.DeleteOneID(d.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DanmakuClient) DeleteOneID(id int) *DanmakuDeleteOne {
+	builder := c.Delete().Where(danmaku.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DanmakuDeleteOne{builder}
+}
+
+// Query returns a query builder for Danmaku.
+func (c *DanmakuClient) Query() *DanmakuQuery {
+	return &DanmakuQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDanmaku},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Danmaku entity by its id.
+func (c *DanmakuClient) Get(ctx context.Context, id int) (*Danmaku, error) {
+	return c.Query().Where(danmaku.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DanmakuClient) GetX(ctx context.Context, id int) *Danmaku {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DanmakuClient) Hooks() []Hook {
+	return c.hooks.Danmaku
+}
+
+// Interceptors returns the client interceptors.
+func (c *DanmakuClient) Interceptors() []Interceptor {
+	return c.inters.Danmaku
+}
+
+func (c *DanmakuClient) mutate(ctx context.Context, m *DanmakuMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DanmakuCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DanmakuUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DanmakuUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DanmakuDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Danmaku mutation op: %q", m.Op())
+	}
+}
+
+// DanmakuBlockClient is a client for the DanmakuBlock schema.
+type DanmakuBlockClient struct {
+	config
+}
+
+// NewDanmakuBlockClient returns a client for the DanmakuBlock from the given config.
+func NewDanmakuBlockClient(c config) *DanmakuBlockClient {
+	return &DanmakuBlockClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `danmakublock.Hooks(f(g(h())))`.
+func (c *DanmakuBlockClient) Use(hooks ...Hook) {
+	c.hooks.DanmakuBlock = append(c.hooks.DanmakuBlock, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `danmakublock.Intercept(f(g(h())))`.
+func (c *DanmakuBlockClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DanmakuBlock = append(c.inters.DanmakuBlock, interceptors...)
+}
+
+// Create returns a builder for creating a DanmakuBlock entity.
+func (c *DanmakuBlockClient) Create() *DanmakuBlockCreate {
+	mutation := newDanmakuBlockMutation(c.config, OpCreate)
+	return &DanmakuBlockCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DanmakuBlock entities.
+func (c *DanmakuBlockClient) CreateBulk(builders ...*DanmakuBlockCreate) *DanmakuBlockCreateBulk {
+	return &DanmakuBlockCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DanmakuBlockClient) MapCreateBulk(slice any, setFunc func(*DanmakuBlockCreate, int)) *DanmakuBlockCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DanmakuBlockCreateBulk{err: fmt.Errorf("calling to DanmakuBlockClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DanmakuBlockCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DanmakuBlockCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DanmakuBlock.
+func (c *DanmakuBlockClient) Update() *DanmakuBlockUpdate {
+	mutation := newDanmakuBlockMutation(c.config, OpUpdate)
+	return &DanmakuBlockUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DanmakuBlockClient) UpdateOne(db *DanmakuBlock) *DanmakuBlockUpdateOne {
+	mutation := newDanmakuBlockMutation(c.config, OpUpdateOne, withDanmakuBlock(db))
+	return &DanmakuBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DanmakuBlockClient) UpdateOneID(id int) *DanmakuBlockUpdateOne {
+	mutation := newDanmakuBlockMutation(c.config, OpUpdateOne, withDanmakuBlockID(id))
+	return &DanmakuBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DanmakuBlock.
+func (c *DanmakuBlockClient) Delete() *DanmakuBlockDelete {
+	mutation := newDanmakuBlockMutation(c.config, OpDelete)
+	return &DanmakuBlockDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DanmakuBlockClient) DeleteOne(db *DanmakuBlock) *DanmakuBlockDeleteOne {
+	return c.DeleteOneID(db.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DanmakuBlockClient) DeleteOneID(id int) *DanmakuBlockDeleteOne {
+	builder := c.Delete().Where(danmakublock.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DanmakuBlockDeleteOne{builder}
+}
+
+// Query returns a query builder for DanmakuBlock.
+func (c *DanmakuBlockClient) Query() *DanmakuBlockQuery {
+	return &DanmakuBlockQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDanmakuBlock},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DanmakuBlock entity by its id.
+func (c *DanmakuBlockClient) Get(ctx context.Context, id int) (*DanmakuBlock, error) {
+	return c.Query().Where(danmakublock.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DanmakuBlockClient) GetX(ctx context.Context, id int) *DanmakuBlock {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DanmakuBlockClient) Hooks() []Hook {
+	return c.hooks.DanmakuBlock
+}
+
+// Interceptors returns the client interceptors.
+func (c *DanmakuBlockClient) Interceptors() []Interceptor {
+	return c.inters.DanmakuBlock
+}
+
+func (c *DanmakuBlockClient) mutate(ctx context.Context, m *DanmakuBlockMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DanmakuBlockCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DanmakuBlockUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DanmakuBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DanmakuBlockDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DanmakuBlock mutation op: %q", m.Op())
 	}
 }
 
@@ -1396,6 +1712,405 @@ func (c *GroupClient) mutate(ctx context.Context, m *GroupMutation) (Value, erro
 	}
 }
 
+// InteractionReportClient is a client for the InteractionReport schema.
+type InteractionReportClient struct {
+	config
+}
+
+// NewInteractionReportClient returns a client for the InteractionReport from the given config.
+func NewInteractionReportClient(c config) *InteractionReportClient {
+	return &InteractionReportClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `interactionreport.Hooks(f(g(h())))`.
+func (c *InteractionReportClient) Use(hooks ...Hook) {
+	c.hooks.InteractionReport = append(c.hooks.InteractionReport, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `interactionreport.Intercept(f(g(h())))`.
+func (c *InteractionReportClient) Intercept(interceptors ...Interceptor) {
+	c.inters.InteractionReport = append(c.inters.InteractionReport, interceptors...)
+}
+
+// Create returns a builder for creating a InteractionReport entity.
+func (c *InteractionReportClient) Create() *InteractionReportCreate {
+	mutation := newInteractionReportMutation(c.config, OpCreate)
+	return &InteractionReportCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of InteractionReport entities.
+func (c *InteractionReportClient) CreateBulk(builders ...*InteractionReportCreate) *InteractionReportCreateBulk {
+	return &InteractionReportCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *InteractionReportClient) MapCreateBulk(slice any, setFunc func(*InteractionReportCreate, int)) *InteractionReportCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &InteractionReportCreateBulk{err: fmt.Errorf("calling to InteractionReportClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*InteractionReportCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &InteractionReportCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for InteractionReport.
+func (c *InteractionReportClient) Update() *InteractionReportUpdate {
+	mutation := newInteractionReportMutation(c.config, OpUpdate)
+	return &InteractionReportUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *InteractionReportClient) UpdateOne(ir *InteractionReport) *InteractionReportUpdateOne {
+	mutation := newInteractionReportMutation(c.config, OpUpdateOne, withInteractionReport(ir))
+	return &InteractionReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *InteractionReportClient) UpdateOneID(id int) *InteractionReportUpdateOne {
+	mutation := newInteractionReportMutation(c.config, OpUpdateOne, withInteractionReportID(id))
+	return &InteractionReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for InteractionReport.
+func (c *InteractionReportClient) Delete() *InteractionReportDelete {
+	mutation := newInteractionReportMutation(c.config, OpDelete)
+	return &InteractionReportDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *InteractionReportClient) DeleteOne(ir *InteractionReport) *InteractionReportDeleteOne {
+	return c.DeleteOneID(ir.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *InteractionReportClient) DeleteOneID(id int) *InteractionReportDeleteOne {
+	builder := c.Delete().Where(interactionreport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &InteractionReportDeleteOne{builder}
+}
+
+// Query returns a query builder for InteractionReport.
+func (c *InteractionReportClient) Query() *InteractionReportQuery {
+	return &InteractionReportQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeInteractionReport},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a InteractionReport entity by its id.
+func (c *InteractionReportClient) Get(ctx context.Context, id int) (*InteractionReport, error) {
+	return c.Query().Where(interactionreport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *InteractionReportClient) GetX(ctx context.Context, id int) *InteractionReport {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *InteractionReportClient) Hooks() []Hook {
+	return c.hooks.InteractionReport
+}
+
+// Interceptors returns the client interceptors.
+func (c *InteractionReportClient) Interceptors() []Interceptor {
+	return c.inters.InteractionReport
+}
+
+func (c *InteractionReportClient) mutate(ctx context.Context, m *InteractionReportMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&InteractionReportCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&InteractionReportUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&InteractionReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&InteractionReportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown InteractionReport mutation op: %q", m.Op())
+	}
+}
+
+// LikeCountClient is a client for the LikeCount schema.
+type LikeCountClient struct {
+	config
+}
+
+// NewLikeCountClient returns a client for the LikeCount from the given config.
+func NewLikeCountClient(c config) *LikeCountClient {
+	return &LikeCountClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `likecount.Hooks(f(g(h())))`.
+func (c *LikeCountClient) Use(hooks ...Hook) {
+	c.hooks.LikeCount = append(c.hooks.LikeCount, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `likecount.Intercept(f(g(h())))`.
+func (c *LikeCountClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LikeCount = append(c.inters.LikeCount, interceptors...)
+}
+
+// Create returns a builder for creating a LikeCount entity.
+func (c *LikeCountClient) Create() *LikeCountCreate {
+	mutation := newLikeCountMutation(c.config, OpCreate)
+	return &LikeCountCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LikeCount entities.
+func (c *LikeCountClient) CreateBulk(builders ...*LikeCountCreate) *LikeCountCreateBulk {
+	return &LikeCountCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LikeCountClient) MapCreateBulk(slice any, setFunc func(*LikeCountCreate, int)) *LikeCountCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LikeCountCreateBulk{err: fmt.Errorf("calling to LikeCountClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LikeCountCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LikeCountCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LikeCount.
+func (c *LikeCountClient) Update() *LikeCountUpdate {
+	mutation := newLikeCountMutation(c.config, OpUpdate)
+	return &LikeCountUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LikeCountClient) UpdateOne(lc *LikeCount) *LikeCountUpdateOne {
+	mutation := newLikeCountMutation(c.config, OpUpdateOne, withLikeCount(lc))
+	return &LikeCountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LikeCountClient) UpdateOneID(id int) *LikeCountUpdateOne {
+	mutation := newLikeCountMutation(c.config, OpUpdateOne, withLikeCountID(id))
+	return &LikeCountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LikeCount.
+func (c *LikeCountClient) Delete() *LikeCountDelete {
+	mutation := newLikeCountMutation(c.config, OpDelete)
+	return &LikeCountDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LikeCountClient) DeleteOne(lc *LikeCount) *LikeCountDeleteOne {
+	return c.DeleteOneID(lc.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LikeCountClient) DeleteOneID(id int) *LikeCountDeleteOne {
+	builder := c.Delete().Where(likecount.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LikeCountDeleteOne{builder}
+}
+
+// Query returns a query builder for LikeCount.
+func (c *LikeCountClient) Query() *LikeCountQuery {
+	return &LikeCountQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLikeCount},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LikeCount entity by its id.
+func (c *LikeCountClient) Get(ctx context.Context, id int) (*LikeCount, error) {
+	return c.Query().Where(likecount.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LikeCountClient) GetX(ctx context.Context, id int) *LikeCount {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LikeCountClient) Hooks() []Hook {
+	return c.hooks.LikeCount
+}
+
+// Interceptors returns the client interceptors.
+func (c *LikeCountClient) Interceptors() []Interceptor {
+	return c.inters.LikeCount
+}
+
+func (c *LikeCountClient) mutate(ctx context.Context, m *LikeCountMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LikeCountCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LikeCountUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LikeCountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LikeCountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LikeCount mutation op: %q", m.Op())
+	}
+}
+
+// LikeRecordClient is a client for the LikeRecord schema.
+type LikeRecordClient struct {
+	config
+}
+
+// NewLikeRecordClient returns a client for the LikeRecord from the given config.
+func NewLikeRecordClient(c config) *LikeRecordClient {
+	return &LikeRecordClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `likerecord.Hooks(f(g(h())))`.
+func (c *LikeRecordClient) Use(hooks ...Hook) {
+	c.hooks.LikeRecord = append(c.hooks.LikeRecord, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `likerecord.Intercept(f(g(h())))`.
+func (c *LikeRecordClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LikeRecord = append(c.inters.LikeRecord, interceptors...)
+}
+
+// Create returns a builder for creating a LikeRecord entity.
+func (c *LikeRecordClient) Create() *LikeRecordCreate {
+	mutation := newLikeRecordMutation(c.config, OpCreate)
+	return &LikeRecordCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LikeRecord entities.
+func (c *LikeRecordClient) CreateBulk(builders ...*LikeRecordCreate) *LikeRecordCreateBulk {
+	return &LikeRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LikeRecordClient) MapCreateBulk(slice any, setFunc func(*LikeRecordCreate, int)) *LikeRecordCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LikeRecordCreateBulk{err: fmt.Errorf("calling to LikeRecordClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LikeRecordCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LikeRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LikeRecord.
+func (c *LikeRecordClient) Update() *LikeRecordUpdate {
+	mutation := newLikeRecordMutation(c.config, OpUpdate)
+	return &LikeRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LikeRecordClient) UpdateOne(lr *LikeRecord) *LikeRecordUpdateOne {
+	mutation := newLikeRecordMutation(c.config, OpUpdateOne, withLikeRecord(lr))
+	return &LikeRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LikeRecordClient) UpdateOneID(id int) *LikeRecordUpdateOne {
+	mutation := newLikeRecordMutation(c.config, OpUpdateOne, withLikeRecordID(id))
+	return &LikeRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LikeRecord.
+func (c *LikeRecordClient) Delete() *LikeRecordDelete {
+	mutation := newLikeRecordMutation(c.config, OpDelete)
+	return &LikeRecordDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LikeRecordClient) DeleteOne(lr *LikeRecord) *LikeRecordDeleteOne {
+	return c.DeleteOneID(lr.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LikeRecordClient) DeleteOneID(id int) *LikeRecordDeleteOne {
+	builder := c.Delete().Where(likerecord.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LikeRecordDeleteOne{builder}
+}
+
+// Query returns a query builder for LikeRecord.
+func (c *LikeRecordClient) Query() *LikeRecordQuery {
+	return &LikeRecordQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLikeRecord},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LikeRecord entity by its id.
+func (c *LikeRecordClient) Get(ctx context.Context, id int) (*LikeRecord, error) {
+	return c.Query().Where(likerecord.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LikeRecordClient) GetX(ctx context.Context, id int) *LikeRecord {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LikeRecordClient) Hooks() []Hook {
+	return c.hooks.LikeRecord
+}
+
+// Interceptors returns the client interceptors.
+func (c *LikeRecordClient) Interceptors() []Interceptor {
+	return c.inters.LikeRecord
+}
+
+func (c *LikeRecordClient) mutate(ctx context.Context, m *LikeRecordMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LikeRecordCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LikeRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LikeRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LikeRecordDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LikeRecord mutation op: %q", m.Op())
+	}
+}
+
 // MetadataClient is a client for the Metadata schema.
 type MetadataClient struct {
 	config
@@ -1544,6 +2259,139 @@ func (c *MetadataClient) mutate(ctx context.Context, m *MetadataMutation) (Value
 		return (&MetadataDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Metadata mutation op: %q", m.Op())
+	}
+}
+
+// ModerationLogClient is a client for the ModerationLog schema.
+type ModerationLogClient struct {
+	config
+}
+
+// NewModerationLogClient returns a client for the ModerationLog from the given config.
+func NewModerationLogClient(c config) *ModerationLogClient {
+	return &ModerationLogClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `moderationlog.Hooks(f(g(h())))`.
+func (c *ModerationLogClient) Use(hooks ...Hook) {
+	c.hooks.ModerationLog = append(c.hooks.ModerationLog, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `moderationlog.Intercept(f(g(h())))`.
+func (c *ModerationLogClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ModerationLog = append(c.inters.ModerationLog, interceptors...)
+}
+
+// Create returns a builder for creating a ModerationLog entity.
+func (c *ModerationLogClient) Create() *ModerationLogCreate {
+	mutation := newModerationLogMutation(c.config, OpCreate)
+	return &ModerationLogCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ModerationLog entities.
+func (c *ModerationLogClient) CreateBulk(builders ...*ModerationLogCreate) *ModerationLogCreateBulk {
+	return &ModerationLogCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ModerationLogClient) MapCreateBulk(slice any, setFunc func(*ModerationLogCreate, int)) *ModerationLogCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ModerationLogCreateBulk{err: fmt.Errorf("calling to ModerationLogClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ModerationLogCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ModerationLogCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ModerationLog.
+func (c *ModerationLogClient) Update() *ModerationLogUpdate {
+	mutation := newModerationLogMutation(c.config, OpUpdate)
+	return &ModerationLogUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ModerationLogClient) UpdateOne(ml *ModerationLog) *ModerationLogUpdateOne {
+	mutation := newModerationLogMutation(c.config, OpUpdateOne, withModerationLog(ml))
+	return &ModerationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ModerationLogClient) UpdateOneID(id int) *ModerationLogUpdateOne {
+	mutation := newModerationLogMutation(c.config, OpUpdateOne, withModerationLogID(id))
+	return &ModerationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ModerationLog.
+func (c *ModerationLogClient) Delete() *ModerationLogDelete {
+	mutation := newModerationLogMutation(c.config, OpDelete)
+	return &ModerationLogDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ModerationLogClient) DeleteOne(ml *ModerationLog) *ModerationLogDeleteOne {
+	return c.DeleteOneID(ml.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ModerationLogClient) DeleteOneID(id int) *ModerationLogDeleteOne {
+	builder := c.Delete().Where(moderationlog.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ModerationLogDeleteOne{builder}
+}
+
+// Query returns a query builder for ModerationLog.
+func (c *ModerationLogClient) Query() *ModerationLogQuery {
+	return &ModerationLogQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeModerationLog},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ModerationLog entity by its id.
+func (c *ModerationLogClient) Get(ctx context.Context, id int) (*ModerationLog, error) {
+	return c.Query().Where(moderationlog.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ModerationLogClient) GetX(ctx context.Context, id int) *ModerationLog {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ModerationLogClient) Hooks() []Hook {
+	return c.hooks.ModerationLog
+}
+
+// Interceptors returns the client interceptors.
+func (c *ModerationLogClient) Interceptors() []Interceptor {
+	return c.inters.ModerationLog
+}
+
+func (c *ModerationLogClient) mutate(ctx context.Context, m *ModerationLogMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ModerationLogCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ModerationLogUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ModerationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ModerationLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ModerationLog mutation op: %q", m.Op())
 	}
 }
 
@@ -3101,12 +3949,14 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		DavAccount, DirectLink, Entity, File, FsEvent, Group, Metadata, Node,
+		Danmaku, DanmakuBlock, DavAccount, DirectLink, Entity, File, FsEvent, Group,
+		InteractionReport, LikeCount, LikeRecord, Metadata, ModerationLog, Node,
 		OAuthClient, OAuthGrant, Passkey, Setting, Share, StoragePolicy, Task,
 		User []ent.Hook
 	}
 	inters struct {
-		DavAccount, DirectLink, Entity, File, FsEvent, Group, Metadata, Node,
+		Danmaku, DanmakuBlock, DavAccount, DirectLink, Entity, File, FsEvent, Group,
+		InteractionReport, LikeCount, LikeRecord, Metadata, ModerationLog, Node,
 		OAuthClient, OAuthGrant, Passkey, Setting, Share, StoragePolicy, Task,
 		User []ent.Interceptor
 	}

@@ -3,11 +3,81 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
 
 var (
+	// DanmakuColumns holds the columns for the "danmaku" table.
+	DanmakuColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "file_id", Type: field.TypeInt},
+		{Name: "owner_id", Type: field.TypeInt},
+		{Name: "content", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"mysql": "varchar(100)"}},
+		{Name: "position_ms", Type: field.TypeInt},
+		{Name: "mode", Type: field.TypeInt, Default: 1},
+		{Name: "color", Type: field.TypeInt, Default: 16777215},
+		{Name: "font_size", Type: field.TypeInt, Default: 1},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "client_msg_id", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// DanmakuTable holds the schema information for the "danmaku" table.
+	DanmakuTable = &schema.Table{
+		Name:       "danmaku",
+		Columns:    DanmakuColumns,
+		PrimaryKey: []*schema.Column{DanmakuColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "uk_client",
+				Unique:  true,
+				Columns: []*schema.Column{DanmakuColumns[1], DanmakuColumns[2], DanmakuColumns[9]},
+			},
+			{
+				Name:    "idx_file_time",
+				Unique:  false,
+				Columns: []*schema.Column{DanmakuColumns[1], DanmakuColumns[8], DanmakuColumns[4], DanmakuColumns[0]},
+			},
+			{
+				Name:    "idx_file_created",
+				Unique:  false,
+				Columns: []*schema.Column{DanmakuColumns[1], DanmakuColumns[8], DanmakuColumns[10]},
+			},
+			{
+				Name:    "idx_owner",
+				Unique:  false,
+				Columns: []*schema.Column{DanmakuColumns[2], DanmakuColumns[10]},
+			},
+		},
+	}
+	// DanmakuBlockColumns holds the columns for the "danmaku_block" table.
+	DanmakuBlockColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "user_id", Type: field.TypeInt},
+		{Name: "blocked_user_id", Type: field.TypeInt},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// DanmakuBlockTable holds the schema information for the "danmaku_block" table.
+	DanmakuBlockTable = &schema.Table{
+		Name:       "danmaku_block",
+		Columns:    DanmakuBlockColumns,
+		PrimaryKey: []*schema.Column{DanmakuBlockColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "uk_user_blocked",
+				Unique:  true,
+				Columns: []*schema.Column{DanmakuBlockColumns[1], DanmakuBlockColumns[2]},
+			},
+			{
+				Name:    "idx_user",
+				Unique:  false,
+				Columns: []*schema.Column{DanmakuBlockColumns[1]},
+			},
+		},
+	}
 	// DavAccountsColumns holds the columns for the "dav_accounts" table.
 	DavAccountsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -16,7 +86,7 @@ var (
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "name", Type: field.TypeString},
 		{Name: "uri", Type: field.TypeString, Size: 2147483647},
-		{Name: "password", Type: field.TypeString, Size: 191},
+		{Name: "password", Type: field.TypeString, Size: 64},
 		{Name: "options", Type: field.TypeBytes},
 		{Name: "props", Type: field.TypeJSON, Nullable: true},
 		{Name: "owner_id", Type: field.TypeInt},
@@ -108,10 +178,12 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "type", Type: field.TypeInt},
-		{Name: "name", Type: field.TypeString, Size: 191},
+		{Name: "name", Type: field.TypeString},
 		{Name: "size", Type: field.TypeInt64, Default: 0},
 		{Name: "primary_entity", Type: field.TypeInt, Nullable: true},
 		{Name: "is_symbolic", Type: field.TypeBool, Default: false},
+		{Name: "view_count", Type: field.TypeInt, Default: 0},
+		{Name: "recommend_count", Type: field.TypeInt, Default: 0},
 		{Name: "props", Type: field.TypeJSON, Nullable: true},
 		{Name: "file_children", Type: field.TypeInt, Nullable: true},
 		{Name: "storage_policy_files", Type: field.TypeInt, Nullable: true},
@@ -125,19 +197,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "files_files_children",
-				Columns:    []*schema.Column{FilesColumns[9]},
+				Columns:    []*schema.Column{FilesColumns[11]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "files_storage_policies_files",
-				Columns:    []*schema.Column{FilesColumns[10]},
+				Columns:    []*schema.Column{FilesColumns[12]},
 				RefColumns: []*schema.Column{StoragePoliciesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "files_users_files",
-				Columns:    []*schema.Column{FilesColumns[11]},
+				Columns:    []*schema.Column{FilesColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -146,22 +218,37 @@ var (
 			{
 				Name:    "file_file_children_name",
 				Unique:  true,
-				Columns: []*schema.Column{FilesColumns[9], FilesColumns[4]},
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					PrefixColumns: map[string]uint{
+						FilesColumns[4].Name: 191,
+					},
+				},
 			},
 			{
 				Name:    "file_file_children_type_updated_at",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[9], FilesColumns[3], FilesColumns[2]},
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[2]},
 			},
 			{
 				Name:    "file_file_children_type_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[9], FilesColumns[3], FilesColumns[1]},
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[1]},
 			},
 			{
 				Name:    "file_file_children_type_size",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[9], FilesColumns[3], FilesColumns[5]},
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[5]},
+			},
+			{
+				Name:    "file_file_children_type_view_count",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[8]},
+			},
+			{
+				Name:    "file_file_children_type_recommend_count",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[9]},
 			},
 		},
 	}
@@ -216,6 +303,97 @@ var (
 			},
 		},
 	}
+	// InteractionReportColumns holds the columns for the "interaction_report" table.
+	InteractionReportColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "biz_type", Type: field.TypeString, Size: 16},
+		{Name: "item_id", Type: field.TypeInt64},
+		{Name: "reporter_id", Type: field.TypeInt},
+		{Name: "reason_code", Type: field.TypeInt},
+		{Name: "detail", Type: field.TypeString, Size: 2000, Default: "", SchemaType: map[string]string{"mysql": "varchar(500)"}},
+		{Name: "status", Type: field.TypeInt, Default: 0},
+		{Name: "handled_by", Type: field.TypeInt, Default: 0},
+		{Name: "handled_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// InteractionReportTable holds the schema information for the "interaction_report" table.
+	InteractionReportTable = &schema.Table{
+		Name:       "interaction_report",
+		Columns:    InteractionReportColumns,
+		PrimaryKey: []*schema.Column{InteractionReportColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "uk_reporter",
+				Unique:  true,
+				Columns: []*schema.Column{InteractionReportColumns[1], InteractionReportColumns[2], InteractionReportColumns[3]},
+			},
+			{
+				Name:    "idx_status",
+				Unique:  false,
+				Columns: []*schema.Column{InteractionReportColumns[6], InteractionReportColumns[9]},
+			},
+			{
+				Name:    "idx_item",
+				Unique:  false,
+				Columns: []*schema.Column{InteractionReportColumns[1], InteractionReportColumns[2]},
+			},
+		},
+	}
+	// LikeCountColumns holds the columns for the "like_count" table.
+	LikeCountColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "biz_type", Type: field.TypeString, Size: 32},
+		{Name: "item_id", Type: field.TypeInt64},
+		{Name: "count", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// LikeCountTable holds the schema information for the "like_count" table.
+	LikeCountTable = &schema.Table{
+		Name:       "like_count",
+		Columns:    LikeCountColumns,
+		PrimaryKey: []*schema.Column{LikeCountColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "uk_biz_item",
+				Unique:  true,
+				Columns: []*schema.Column{LikeCountColumns[1], LikeCountColumns[2]},
+			},
+		},
+	}
+	// LikeRecordColumns holds the columns for the "like_record" table.
+	LikeRecordColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "user_id", Type: field.TypeInt},
+		{Name: "biz_type", Type: field.TypeString, Size: 32},
+		{Name: "item_id", Type: field.TypeInt64},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// LikeRecordTable holds the schema information for the "like_record" table.
+	LikeRecordTable = &schema.Table{
+		Name:       "like_record",
+		Columns:    LikeRecordColumns,
+		PrimaryKey: []*schema.Column{LikeRecordColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "uk_user_item",
+				Unique:  true,
+				Columns: []*schema.Column{LikeRecordColumns[1], LikeRecordColumns[2], LikeRecordColumns[3]},
+			},
+			{
+				Name:    "idx_item_status",
+				Unique:  false,
+				Columns: []*schema.Column{LikeRecordColumns[2], LikeRecordColumns[3], LikeRecordColumns[4]},
+			},
+			{
+				Name:    "idx_user_like_list",
+				Unique:  false,
+				Columns: []*schema.Column{LikeRecordColumns[1], LikeRecordColumns[2], LikeRecordColumns[4], LikeRecordColumns[5]},
+			},
+		},
+	}
 	// MetadataColumns holds the columns for the "metadata" table.
 	MetadataColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -245,6 +423,36 @@ var (
 				Name:    "metadata_file_id_name",
 				Unique:  true,
 				Columns: []*schema.Column{MetadataColumns[7], MetadataColumns[4]},
+			},
+		},
+	}
+	// ModerationLogColumns holds the columns for the "moderation_log" table.
+	ModerationLogColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "biz_type", Type: field.TypeString, Size: 16},
+		{Name: "item_id", Type: field.TypeInt64},
+		{Name: "scene", Type: field.TypeString, Size: 32},
+		{Name: "action", Type: field.TypeString, Size: 32},
+		{Name: "rule", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "operator_id", Type: field.TypeInt, Default: 0},
+		{Name: "detail", Type: field.TypeString, Size: 2147483647},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// ModerationLogTable holds the schema information for the "moderation_log" table.
+	ModerationLogTable = &schema.Table{
+		Name:       "moderation_log",
+		Columns:    ModerationLogColumns,
+		PrimaryKey: []*schema.Column{ModerationLogColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_moderation_item",
+				Unique:  false,
+				Columns: []*schema.Column{ModerationLogColumns[1], ModerationLogColumns[2], ModerationLogColumns[8]},
+			},
+			{
+				Name:    "idx_moderation_operator",
+				Unique:  false,
+				Columns: []*schema.Column{ModerationLogColumns[6], ModerationLogColumns[8]},
 			},
 		},
 	}
@@ -334,7 +542,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
-		{Name: "credential_id", Type: field.TypeString, Size: 191},
+		{Name: "credential_id", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "credential", Type: field.TypeJSON},
 		{Name: "used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
@@ -528,13 +736,19 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		DanmakuTable,
+		DanmakuBlockTable,
 		DavAccountsTable,
 		DirectLinksTable,
 		EntitiesTable,
 		FilesTable,
 		FsEventsTable,
 		GroupsTable,
+		InteractionReportTable,
+		LikeCountTable,
+		LikeRecordTable,
 		MetadataTable,
+		ModerationLogTable,
 		NodesTable,
 		OauthClientsTable,
 		OauthGrantsTable,
@@ -549,6 +763,12 @@ var (
 )
 
 func init() {
+	DanmakuTable.Annotation = &entsql.Annotation{
+		Table: "danmaku",
+	}
+	DanmakuBlockTable.Annotation = &entsql.Annotation{
+		Table: "danmaku_block",
+	}
 	DavAccountsTable.ForeignKeys[0].RefTable = UsersTable
 	DirectLinksTable.ForeignKeys[0].RefTable = FilesTable
 	EntitiesTable.ForeignKeys[0].RefTable = StoragePoliciesTable
@@ -558,7 +778,19 @@ func init() {
 	FilesTable.ForeignKeys[2].RefTable = UsersTable
 	FsEventsTable.ForeignKeys[0].RefTable = UsersTable
 	GroupsTable.ForeignKeys[0].RefTable = StoragePoliciesTable
+	InteractionReportTable.Annotation = &entsql.Annotation{
+		Table: "interaction_report",
+	}
+	LikeCountTable.Annotation = &entsql.Annotation{
+		Table: "like_count",
+	}
+	LikeRecordTable.Annotation = &entsql.Annotation{
+		Table: "like_record",
+	}
 	MetadataTable.ForeignKeys[0].RefTable = FilesTable
+	ModerationLogTable.Annotation = &entsql.Annotation{
+		Table: "moderation_log",
+	}
 	OauthGrantsTable.ForeignKeys[0].RefTable = OauthClientsTable
 	OauthGrantsTable.ForeignKeys[1].RefTable = UsersTable
 	PasskeysTable.ForeignKeys[0].RefTable = UsersTable

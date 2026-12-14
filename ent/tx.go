@@ -14,6 +14,10 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Danmaku is the client for interacting with the Danmaku builders.
+	Danmaku *DanmakuClient
+	// DanmakuBlock is the client for interacting with the DanmakuBlock builders.
+	DanmakuBlock *DanmakuBlockClient
 	// DavAccount is the client for interacting with the DavAccount builders.
 	DavAccount *DavAccountClient
 	// DirectLink is the client for interacting with the DirectLink builders.
@@ -26,8 +30,16 @@ type Tx struct {
 	FsEvent *FsEventClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
+	// InteractionReport is the client for interacting with the InteractionReport builders.
+	InteractionReport *InteractionReportClient
+	// LikeCount is the client for interacting with the LikeCount builders.
+	LikeCount *LikeCountClient
+	// LikeRecord is the client for interacting with the LikeRecord builders.
+	LikeRecord *LikeRecordClient
 	// Metadata is the client for interacting with the Metadata builders.
 	Metadata *MetadataClient
+	// ModerationLog is the client for interacting with the ModerationLog builders.
+	ModerationLog *ModerationLogClient
 	// Node is the client for interacting with the Node builders.
 	Node *NodeClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
@@ -177,13 +189,19 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Danmaku = NewDanmakuClient(tx.config)
+	tx.DanmakuBlock = NewDanmakuBlockClient(tx.config)
 	tx.DavAccount = NewDavAccountClient(tx.config)
 	tx.DirectLink = NewDirectLinkClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.File = NewFileClient(tx.config)
 	tx.FsEvent = NewFsEventClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
+	tx.InteractionReport = NewInteractionReportClient(tx.config)
+	tx.LikeCount = NewLikeCountClient(tx.config)
+	tx.LikeRecord = NewLikeRecordClient(tx.config)
 	tx.Metadata = NewMetadataClient(tx.config)
+	tx.ModerationLog = NewModerationLogClient(tx.config)
 	tx.Node = NewNodeClient(tx.config)
 	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.OAuthGrant = NewOAuthGrantClient(tx.config)
@@ -202,7 +220,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: DavAccount.QueryXXX(), the query will be executed
+// applies a query, for example: Danmaku.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

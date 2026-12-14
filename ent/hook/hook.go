@@ -9,6 +9,30 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 )
 
+// The DanmakuFunc type is an adapter to allow the use of ordinary
+// function as Danmaku mutator.
+type DanmakuFunc func(context.Context, *ent.DanmakuMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DanmakuFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DanmakuMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DanmakuMutation", m)
+}
+
+// The DanmakuBlockFunc type is an adapter to allow the use of ordinary
+// function as DanmakuBlock mutator.
+type DanmakuBlockFunc func(context.Context, *ent.DanmakuBlockMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DanmakuBlockFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DanmakuBlockMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DanmakuBlockMutation", m)
+}
+
 // The DavAccountFunc type is an adapter to allow the use of ordinary
 // function as DavAccount mutator.
 type DavAccountFunc func(context.Context, *ent.DavAccountMutation) (ent.Value, error)
@@ -81,6 +105,42 @@ func (f GroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GroupMutation", m)
 }
 
+// The InteractionReportFunc type is an adapter to allow the use of ordinary
+// function as InteractionReport mutator.
+type InteractionReportFunc func(context.Context, *ent.InteractionReportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f InteractionReportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.InteractionReportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InteractionReportMutation", m)
+}
+
+// The LikeCountFunc type is an adapter to allow the use of ordinary
+// function as LikeCount mutator.
+type LikeCountFunc func(context.Context, *ent.LikeCountMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LikeCountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LikeCountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LikeCountMutation", m)
+}
+
+// The LikeRecordFunc type is an adapter to allow the use of ordinary
+// function as LikeRecord mutator.
+type LikeRecordFunc func(context.Context, *ent.LikeRecordMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LikeRecordFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LikeRecordMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LikeRecordMutation", m)
+}
+
 // The MetadataFunc type is an adapter to allow the use of ordinary
 // function as Metadata mutator.
 type MetadataFunc func(context.Context, *ent.MetadataMutation) (ent.Value, error)
@@ -91,6 +151,18 @@ func (f MetadataFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MetadataMutation", m)
+}
+
+// The ModerationLogFunc type is an adapter to allow the use of ordinary
+// function as ModerationLog mutator.
+type ModerationLogFunc func(context.Context, *ent.ModerationLogMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ModerationLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ModerationLogMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ModerationLogMutation", m)
 }
 
 // The NodeFunc type is an adapter to allow the use of ordinary

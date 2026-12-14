@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -43,6 +44,10 @@ func (File) Fields() []ent.Field {
 			Optional(),
 		field.Bool("is_symbolic").
 			Default(false),
+		field.Int("view_count").
+			Default(0),
+		field.Int("recommend_count").
+			Default(0),
 		field.JSON("props", &types.FileProps{}).Optional(),
 		field.Int("storage_policy_files").
 			Optional(),
@@ -75,11 +80,17 @@ func (File) Edges() []ent.Edge {
 // Indexes of the File.
 func (File) Indexes() []ent.Index {
 	return []ent.Index{
+		// Use a prefix index on "name" to keep the composite key within
+		// MySQL's 767-byte index limit under utf8mb4. The full column
+		// stays VARCHAR(255) to preserve long file names.
 		index.Fields("file_children", "name").
-			Unique(),
+			Unique().
+			Annotations(entsql.PrefixColumn("name", 191)),
 		index.Fields("file_children", "type", "updated_at"),
 		index.Fields("file_children", "type", "created_at"),
 		index.Fields("file_children", "type", "size"),
+		index.Fields("file_children", "type", "view_count"),
+		index.Fields("file_children", "type", "recommend_count"),
 	}
 }
 

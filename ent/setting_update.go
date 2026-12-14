@@ -135,7 +135,20 @@ func (su *SettingUpdate) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (su *SettingUpdate) check() error {
+	if v, ok := su.mutation.Name(); ok {
+		if err := setting.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Setting.name": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (su *SettingUpdate) sqlSave(ctx context.Context) (n int, err error) {
+	if err := su.check(); err != nil {
+		return n, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(setting.Table, setting.Columns, sqlgraph.NewFieldSpec(setting.FieldID, field.TypeInt))
 	if ps := su.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -302,7 +315,20 @@ func (suo *SettingUpdateOne) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (suo *SettingUpdateOne) check() error {
+	if v, ok := suo.mutation.Name(); ok {
+		if err := setting.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Setting.name": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (suo *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err error) {
+	if err := suo.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(setting.Table, setting.Columns, sqlgraph.NewFieldSpec(setting.FieldID, field.TypeInt))
 	id, ok := suo.mutation.ID()
 	if !ok {

@@ -586,6 +586,18 @@ func (f *DBFS) ExecuteNavigatorHooks(ctx context.Context, hookType fs.HookType, 
 	}
 
 	if dbfsFile, ok := file.(*File); ok {
+		// 在文件下载/预览场景触发 view_count 原子递增，统计浏览量
+		if hookType == fs.HookTypeBeforeDownload {
+			client := f.fileClient.GetClient()
+			if client != nil {
+				if err := client.File.UpdateOneID(dbfsFile.Model.ID).
+					AddViewCount(1).
+					Exec(ctx); err != nil {
+					f.l.Warning("Failed to increment file view_count for file %d: %s", dbfsFile.Model.ID, err)
+				}
+			}
+		}
+
 		return navigator.ExecuteHook(ctx, hookType, dbfsFile)
 	}
 

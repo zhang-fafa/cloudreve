@@ -179,6 +179,11 @@ func (dac *DavAccountCreate) check() error {
 	if _, ok := dac.mutation.Password(); !ok {
 		return &ValidationError{Name: "password", err: errors.New(`ent: missing required field "DavAccount.password"`)}
 	}
+	if v, ok := dac.mutation.Password(); ok {
+		if err := davaccount.PasswordValidator(v); err != nil {
+			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "DavAccount.password": %w`, err)}
+		}
+	}
 	if _, ok := dac.mutation.Options(); !ok {
 		return &ValidationError{Name: "options", err: errors.New(`ent: missing required field "DavAccount.options"`)}
 	}

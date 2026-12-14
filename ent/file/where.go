@@ -100,6 +100,16 @@ func IsSymbolic(v bool) predicate.File {
 	return predicate.File(sql.FieldEQ(FieldIsSymbolic, v))
 }
 
+// ViewCount applies equality check predicate on the "view_count" field. It's identical to ViewCountEQ.
+func ViewCount(v int) predicate.File {
+	return predicate.File(sql.FieldEQ(FieldViewCount, v))
+}
+
+// RecommendCount applies equality check predicate on the "recommend_count" field. It's identical to RecommendCountEQ.
+func RecommendCount(v int) predicate.File {
+	return predicate.File(sql.FieldEQ(FieldRecommendCount, v))
+}
+
 // StoragePolicyFiles applies equality check predicate on the "storage_policy_files" field. It's identical to StoragePolicyFilesEQ.
 func StoragePolicyFiles(v int) predicate.File {
 	return predicate.File(sql.FieldEQ(FieldStoragePolicyFiles, v))
@@ -438,6 +448,86 @@ func IsSymbolicEQ(v bool) predicate.File {
 // IsSymbolicNEQ applies the NEQ predicate on the "is_symbolic" field.
 func IsSymbolicNEQ(v bool) predicate.File {
 	return predicate.File(sql.FieldNEQ(FieldIsSymbolic, v))
+}
+
+// ViewCountEQ applies the EQ predicate on the "view_count" field.
+func ViewCountEQ(v int) predicate.File {
+	return predicate.File(sql.FieldEQ(FieldViewCount, v))
+}
+
+// ViewCountNEQ applies the NEQ predicate on the "view_count" field.
+func ViewCountNEQ(v int) predicate.File {
+	return predicate.File(sql.FieldNEQ(FieldViewCount, v))
+}
+
+// ViewCountIn applies the In predicate on the "view_count" field.
+func ViewCountIn(vs ...int) predicate.File {
+	return predicate.File(sql.FieldIn(FieldViewCount, vs...))
+}
+
+// ViewCountNotIn applies the NotIn predicate on the "view_count" field.
+func ViewCountNotIn(vs ...int) predicate.File {
+	return predicate.File(sql.FieldNotIn(FieldViewCount, vs...))
+}
+
+// ViewCountGT applies the GT predicate on the "view_count" field.
+func ViewCountGT(v int) predicate.File {
+	return predicate.File(sql.FieldGT(FieldViewCount, v))
+}
+
+// ViewCountGTE applies the GTE predicate on the "view_count" field.
+func ViewCountGTE(v int) predicate.File {
+	return predicate.File(sql.FieldGTE(FieldViewCount, v))
+}
+
+// ViewCountLT applies the LT predicate on the "view_count" field.
+func ViewCountLT(v int) predicate.File {
+	return predicate.File(sql.FieldLT(FieldViewCount, v))
+}
+
+// ViewCountLTE applies the LTE predicate on the "view_count" field.
+func ViewCountLTE(v int) predicate.File {
+	return predicate.File(sql.FieldLTE(FieldViewCount, v))
+}
+
+// RecommendCountEQ applies the EQ predicate on the "recommend_count" field.
+func RecommendCountEQ(v int) predicate.File {
+	return predicate.File(sql.FieldEQ(FieldRecommendCount, v))
+}
+
+// RecommendCountNEQ applies the NEQ predicate on the "recommend_count" field.
+func RecommendCountNEQ(v int) predicate.File {
+	return predicate.File(sql.FieldNEQ(FieldRecommendCount, v))
+}
+
+// RecommendCountIn applies the In predicate on the "recommend_count" field.
+func RecommendCountIn(vs ...int) predicate.File {
+	return predicate.File(sql.FieldIn(FieldRecommendCount, vs...))
+}
+
+// RecommendCountNotIn applies the NotIn predicate on the "recommend_count" field.
+func RecommendCountNotIn(vs ...int) predicate.File {
+	return predicate.File(sql.FieldNotIn(FieldRecommendCount, vs...))
+}
+
+// RecommendCountGT applies the GT predicate on the "recommend_count" field.
+func RecommendCountGT(v int) predicate.File {
+	return predicate.File(sql.FieldGT(FieldRecommendCount, v))
+}
+
+// RecommendCountGTE applies the GTE predicate on the "recommend_count" field.
+func RecommendCountGTE(v int) predicate.File {
+	return predicate.File(sql.FieldGTE(FieldRecommendCount, v))
+}
+
+// RecommendCountLT applies the LT predicate on the "recommend_count" field.
+func RecommendCountLT(v int) predicate.File {
+	return predicate.File(sql.FieldLT(FieldRecommendCount, v))
+}
+
+// RecommendCountLTE applies the LTE predicate on the "recommend_count" field.
+func RecommendCountLTE(v int) predicate.File {
+	return predicate.File(sql.FieldLTE(FieldRecommendCount, v))
 }
 
 // PropsIsNil applies the IsNil predicate on the "props" field.

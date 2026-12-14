@@ -12,13 +12,19 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmaku"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmakublock"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/interactionreport"
+	"github.com/cloudreve/Cloudreve/v4/ent/likecount"
+	"github.com/cloudreve/Cloudreve/v4/ent/likerecord"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/cloudreve/Cloudreve/v4/ent/moderationlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthclient"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthgrant"
@@ -88,22 +94,28 @@ var (
 func checkColumn(table, column string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			davaccount.Table:    davaccount.ValidColumn,
-			directlink.Table:    directlink.ValidColumn,
-			entity.Table:        entity.ValidColumn,
-			file.Table:          file.ValidColumn,
-			fsevent.Table:       fsevent.ValidColumn,
-			group.Table:         group.ValidColumn,
-			metadata.Table:      metadata.ValidColumn,
-			node.Table:          node.ValidColumn,
-			oauthclient.Table:   oauthclient.ValidColumn,
-			oauthgrant.Table:    oauthgrant.ValidColumn,
-			passkey.Table:       passkey.ValidColumn,
-			setting.Table:       setting.ValidColumn,
-			share.Table:         share.ValidColumn,
-			storagepolicy.Table: storagepolicy.ValidColumn,
-			task.Table:          task.ValidColumn,
-			user.Table:          user.ValidColumn,
+			danmaku.Table:           danmaku.ValidColumn,
+			danmakublock.Table:      danmakublock.ValidColumn,
+			davaccount.Table:        davaccount.ValidColumn,
+			directlink.Table:        directlink.ValidColumn,
+			entity.Table:            entity.ValidColumn,
+			file.Table:              file.ValidColumn,
+			fsevent.Table:           fsevent.ValidColumn,
+			group.Table:             group.ValidColumn,
+			interactionreport.Table: interactionreport.ValidColumn,
+			likecount.Table:         likecount.ValidColumn,
+			likerecord.Table:        likerecord.ValidColumn,
+			metadata.Table:          metadata.ValidColumn,
+			moderationlog.Table:     moderationlog.ValidColumn,
+			node.Table:              node.ValidColumn,
+			oauthclient.Table:       oauthclient.ValidColumn,
+			oauthgrant.Table:        oauthgrant.ValidColumn,
+			passkey.Table:           passkey.ValidColumn,
+			setting.Table:           setting.ValidColumn,
+			share.Table:             share.ValidColumn,
+			storagepolicy.Table:     storagepolicy.ValidColumn,
+			task.Table:              task.ValidColumn,
+			user.Table:              user.ValidColumn,
 		})
 	})
 	return columnCheck(table, column)

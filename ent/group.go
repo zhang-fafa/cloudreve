@@ -68,12 +68,10 @@ func (e GroupEdges) UsersOrErr() ([]*User, error) {
 // StoragePoliciesOrErr returns the StoragePolicies value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e GroupEdges) StoragePoliciesOrErr() (*StoragePolicy, error) {
-	if e.loadedTypes[1] {
-		if e.StoragePolicies == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: storagepolicy.Label}
-		}
+	if e.StoragePolicies != nil {
 		return e.StoragePolicies, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: storagepolicy.Label}
 	}
 	return nil, &NotLoadedError{edge: "storage_policies"}
 }

@@ -171,6 +171,11 @@ func (mu *MetadataUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (mu *MetadataUpdate) check() error {
+	if v, ok := mu.mutation.Name(); ok {
+		if err := metadata.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Metadata.name": %w`, err)}
+		}
+	}
 	if _, ok := mu.mutation.FileID(); mu.mutation.FileCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "Metadata.file"`)
 	}
@@ -411,6 +416,11 @@ func (muo *MetadataUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (muo *MetadataUpdateOne) check() error {
+	if v, ok := muo.mutation.Name(); ok {
+		if err := metadata.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Metadata.name": %w`, err)}
+		}
+	}
 	if _, ok := muo.mutation.FileID(); muo.mutation.FileCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "Metadata.file"`)
 	}

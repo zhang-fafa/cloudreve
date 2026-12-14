@@ -191,6 +191,11 @@ func (dau *DavAccountUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (dau *DavAccountUpdate) check() error {
+	if v, ok := dau.mutation.Password(); ok {
+		if err := davaccount.PasswordValidator(v); err != nil {
+			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "DavAccount.password": %w`, err)}
+		}
+	}
 	if _, ok := dau.mutation.OwnerID(); dau.mutation.OwnerCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "DavAccount.owner"`)
 	}
@@ -458,6 +463,11 @@ func (dauo *DavAccountUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (dauo *DavAccountUpdateOne) check() error {
+	if v, ok := dauo.mutation.Password(); ok {
+		if err := davaccount.PasswordValidator(v); err != nil {
+			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "DavAccount.password": %w`, err)}
+		}
+	}
 	if _, ok := dauo.mutation.OwnerID(); dauo.mutation.OwnerCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "DavAccount.owner"`)
 	}

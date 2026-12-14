@@ -180,6 +180,48 @@ func (fu *FileUpdate) SetNillableIsSymbolic(b *bool) *FileUpdate {
 	return fu
 }
 
+// SetViewCount sets the "view_count" field.
+func (fu *FileUpdate) SetViewCount(i int) *FileUpdate {
+	fu.mutation.ResetViewCount()
+	fu.mutation.SetViewCount(i)
+	return fu
+}
+
+// SetNillableViewCount sets the "view_count" field if the given value is not nil.
+func (fu *FileUpdate) SetNillableViewCount(i *int) *FileUpdate {
+	if i != nil {
+		fu.SetViewCount(*i)
+	}
+	return fu
+}
+
+// AddViewCount adds i to the "view_count" field.
+func (fu *FileUpdate) AddViewCount(i int) *FileUpdate {
+	fu.mutation.AddViewCount(i)
+	return fu
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (fu *FileUpdate) SetRecommendCount(i int) *FileUpdate {
+	fu.mutation.ResetRecommendCount()
+	fu.mutation.SetRecommendCount(i)
+	return fu
+}
+
+// SetNillableRecommendCount sets the "recommend_count" field if the given value is not nil.
+func (fu *FileUpdate) SetNillableRecommendCount(i *int) *FileUpdate {
+	if i != nil {
+		fu.SetRecommendCount(*i)
+	}
+	return fu
+}
+
+// AddRecommendCount adds i to the "recommend_count" field.
+func (fu *FileUpdate) AddRecommendCount(i int) *FileUpdate {
+	fu.mutation.AddRecommendCount(i)
+	return fu
+}
+
 // SetProps sets the "props" field.
 func (fu *FileUpdate) SetProps(tp *types.FileProps) *FileUpdate {
 	fu.mutation.SetProps(tp)
@@ -534,6 +576,18 @@ func (fu *FileUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := fu.mutation.IsSymbolic(); ok {
 		_spec.SetField(file.FieldIsSymbolic, field.TypeBool, value)
+	}
+	if value, ok := fu.mutation.ViewCount(); ok {
+		_spec.SetField(file.FieldViewCount, field.TypeInt, value)
+	}
+	if value, ok := fu.mutation.AddedViewCount(); ok {
+		_spec.AddField(file.FieldViewCount, field.TypeInt, value)
+	}
+	if value, ok := fu.mutation.RecommendCount(); ok {
+		_spec.SetField(file.FieldRecommendCount, field.TypeInt, value)
+	}
+	if value, ok := fu.mutation.AddedRecommendCount(); ok {
+		_spec.AddField(file.FieldRecommendCount, field.TypeInt, value)
 	}
 	if value, ok := fu.mutation.Props(); ok {
 		_spec.SetField(file.FieldProps, field.TypeJSON, value)
@@ -1018,6 +1072,48 @@ func (fuo *FileUpdateOne) SetNillableIsSymbolic(b *bool) *FileUpdateOne {
 	return fuo
 }
 
+// SetViewCount sets the "view_count" field.
+func (fuo *FileUpdateOne) SetViewCount(i int) *FileUpdateOne {
+	fuo.mutation.ResetViewCount()
+	fuo.mutation.SetViewCount(i)
+	return fuo
+}
+
+// SetNillableViewCount sets the "view_count" field if the given value is not nil.
+func (fuo *FileUpdateOne) SetNillableViewCount(i *int) *FileUpdateOne {
+	if i != nil {
+		fuo.SetViewCount(*i)
+	}
+	return fuo
+}
+
+// AddViewCount adds i to the "view_count" field.
+func (fuo *FileUpdateOne) AddViewCount(i int) *FileUpdateOne {
+	fuo.mutation.AddViewCount(i)
+	return fuo
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (fuo *FileUpdateOne) SetRecommendCount(i int) *FileUpdateOne {
+	fuo.mutation.ResetRecommendCount()
+	fuo.mutation.SetRecommendCount(i)
+	return fuo
+}
+
+// SetNillableRecommendCount sets the "recommend_count" field if the given value is not nil.
+func (fuo *FileUpdateOne) SetNillableRecommendCount(i *int) *FileUpdateOne {
+	if i != nil {
+		fuo.SetRecommendCount(*i)
+	}
+	return fuo
+}
+
+// AddRecommendCount adds i to the "recommend_count" field.
+func (fuo *FileUpdateOne) AddRecommendCount(i int) *FileUpdateOne {
+	fuo.mutation.AddRecommendCount(i)
+	return fuo
+}
+
 // SetProps sets the "props" field.
 func (fuo *FileUpdateOne) SetProps(tp *types.FileProps) *FileUpdateOne {
 	fuo.mutation.SetProps(tp)
@@ -1402,6 +1498,18 @@ func (fuo *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) 
 	}
 	if value, ok := fuo.mutation.IsSymbolic(); ok {
 		_spec.SetField(file.FieldIsSymbolic, field.TypeBool, value)
+	}
+	if value, ok := fuo.mutation.ViewCount(); ok {
+		_spec.SetField(file.FieldViewCount, field.TypeInt, value)
+	}
+	if value, ok := fuo.mutation.AddedViewCount(); ok {
+		_spec.AddField(file.FieldViewCount, field.TypeInt, value)
+	}
+	if value, ok := fuo.mutation.RecommendCount(); ok {
+		_spec.SetField(file.FieldRecommendCount, field.TypeInt, value)
+	}
+	if value, ok := fuo.mutation.AddedRecommendCount(); ok {
+		_spec.AddField(file.FieldRecommendCount, field.TypeInt, value)
 	}
 	if value, ok := fuo.mutation.Props(); ok {
 		_spec.SetField(file.FieldProps, field.TypeJSON, value)

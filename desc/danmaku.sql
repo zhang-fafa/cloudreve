@@ -1,0 +1,20 @@
+CREATE TABLE `danmaku` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `file_id` bigint(20) NOT NULL,
+  `owner_id` bigint(20) NOT NULL,
+  `content` varchar(100) COLLATE utf8mb4_bin NOT NULL,
+  `position_ms` bigint(20) NOT NULL,
+  `mode` bigint(20) NOT NULL DEFAULT '1',
+  `color` bigint(20) NOT NULL DEFAULT '16777215',
+  `font_size` bigint(20) NOT NULL DEFAULT '1',
+  `status` bigint(20) NOT NULL DEFAULT '1',
+  `client_msg_id` varchar(64) COLLATE utf8mb4_bin NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_client` (`file_id`,`owner_id`,`client_msg_id`),
+  KEY `idx_file_time` (`file_id`,`status`,`position_ms`,`id`),
+  KEY `idx_file_created` (`file_id`,`status`,`created_at`),
+  KEY `idx_owner` (`owner_id`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin

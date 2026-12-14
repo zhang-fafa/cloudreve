@@ -79,6 +79,13 @@ func NewRedisStore(l logging.Logger, size int, redisConfig *conf.Redis) *RedisSt
 	}
 }
 
+// Conn borrows a raw connection from the pool. The caller must close it after use.
+// It is used by features that need Redis data structures or Lua scripts which
+// are not covered by the generic KV interface.
+func (store *RedisStore) Conn() redis.Conn {
+	return store.pool.Get()
+}
+
 // Set 存储值
 func (store *RedisStore) Set(key string, value any, ttl int) error {
 	rc := store.pool.Get()

@@ -5,13 +5,19 @@ package runtime
 import (
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/ent/danmaku"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmakublock"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/interactionreport"
+	"github.com/cloudreve/Cloudreve/v4/ent/likecount"
+	"github.com/cloudreve/Cloudreve/v4/ent/likerecord"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/cloudreve/Cloudreve/v4/ent/moderationlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthclient"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthgrant"
@@ -29,6 +35,50 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	danmakuFields := schema.Danmaku{}.Fields()
+	_ = danmakuFields
+	// danmakuDescContent is the schema descriptor for content field.
+	danmakuDescContent := danmakuFields[2].Descriptor()
+	// danmaku.ContentValidator is a validator for the "content" field. It is called by the builders before save.
+	danmaku.ContentValidator = danmakuDescContent.Validators[0].(func(string) error)
+	// danmakuDescMode is the schema descriptor for mode field.
+	danmakuDescMode := danmakuFields[4].Descriptor()
+	// danmaku.DefaultMode holds the default value on creation for the mode field.
+	danmaku.DefaultMode = danmakuDescMode.Default.(int)
+	// danmakuDescColor is the schema descriptor for color field.
+	danmakuDescColor := danmakuFields[5].Descriptor()
+	// danmaku.DefaultColor holds the default value on creation for the color field.
+	danmaku.DefaultColor = danmakuDescColor.Default.(int)
+	// danmakuDescFontSize is the schema descriptor for font_size field.
+	danmakuDescFontSize := danmakuFields[6].Descriptor()
+	// danmaku.DefaultFontSize holds the default value on creation for the font_size field.
+	danmaku.DefaultFontSize = danmakuDescFontSize.Default.(int)
+	// danmakuDescStatus is the schema descriptor for status field.
+	danmakuDescStatus := danmakuFields[7].Descriptor()
+	// danmaku.DefaultStatus holds the default value on creation for the status field.
+	danmaku.DefaultStatus = danmakuDescStatus.Default.(int)
+	// danmakuDescClientMsgID is the schema descriptor for client_msg_id field.
+	danmakuDescClientMsgID := danmakuFields[8].Descriptor()
+	// danmaku.DefaultClientMsgID holds the default value on creation for the client_msg_id field.
+	danmaku.DefaultClientMsgID = danmakuDescClientMsgID.Default.(string)
+	// danmaku.ClientMsgIDValidator is a validator for the "client_msg_id" field. It is called by the builders before save.
+	danmaku.ClientMsgIDValidator = danmakuDescClientMsgID.Validators[0].(func(string) error)
+	// danmakuDescCreatedAt is the schema descriptor for created_at field.
+	danmakuDescCreatedAt := danmakuFields[9].Descriptor()
+	// danmaku.DefaultCreatedAt holds the default value on creation for the created_at field.
+	danmaku.DefaultCreatedAt = danmakuDescCreatedAt.Default.(func() time.Time)
+	// danmakuDescUpdatedAt is the schema descriptor for updated_at field.
+	danmakuDescUpdatedAt := danmakuFields[10].Descriptor()
+	// danmaku.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	danmaku.DefaultUpdatedAt = danmakuDescUpdatedAt.Default.(func() time.Time)
+	// danmaku.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	danmaku.UpdateDefaultUpdatedAt = danmakuDescUpdatedAt.UpdateDefault.(func() time.Time)
+	danmakublockFields := schema.DanmakuBlock{}.Fields()
+	_ = danmakublockFields
+	// danmakublockDescCreatedAt is the schema descriptor for created_at field.
+	danmakublockDescCreatedAt := danmakublockFields[2].Descriptor()
+	// danmakublock.DefaultCreatedAt holds the default value on creation for the created_at field.
+	danmakublock.DefaultCreatedAt = danmakublockDescCreatedAt.Default.(func() time.Time)
 	davaccountMixin := schema.DavAccount{}.Mixin()
 	davaccountMixinHooks0 := davaccountMixin[0].Hooks()
 	davaccount.Hooks[0] = davaccountMixinHooks0[0]
@@ -48,6 +98,10 @@ func init() {
 	davaccount.DefaultUpdatedAt = davaccountDescUpdatedAt.Default.(func() time.Time)
 	// davaccount.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	davaccount.UpdateDefaultUpdatedAt = davaccountDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// davaccountDescPassword is the schema descriptor for password field.
+	davaccountDescPassword := davaccountFields[2].Descriptor()
+	// davaccount.PasswordValidator is a validator for the "password" field. It is called by the builders before save.
+	davaccount.PasswordValidator = davaccountDescPassword.Validators[0].(func(string) error)
 	directlinkMixin := schema.DirectLink{}.Mixin()
 	directlinkMixinHooks0 := directlinkMixin[0].Hooks()
 	directlink.Hooks[0] = directlinkMixinHooks0[0]
@@ -110,6 +164,14 @@ func init() {
 	fileDescIsSymbolic := fileFields[8].Descriptor()
 	// file.DefaultIsSymbolic holds the default value on creation for the is_symbolic field.
 	file.DefaultIsSymbolic = fileDescIsSymbolic.Default.(bool)
+	// fileDescViewCount is the schema descriptor for view_count field.
+	fileDescViewCount := fileFields[9].Descriptor()
+	// file.DefaultViewCount holds the default value on creation for the view_count field.
+	file.DefaultViewCount = fileDescViewCount.Default.(int)
+	// fileDescRecommendCount is the schema descriptor for recommend_count field.
+	fileDescRecommendCount := fileFields[10].Descriptor()
+	// file.DefaultRecommendCount holds the default value on creation for the recommend_count field.
+	file.DefaultRecommendCount = fileDescRecommendCount.Default.(int)
 	fseventMixin := schema.FsEvent{}.Mixin()
 	fseventMixinHooks0 := fseventMixin[0].Hooks()
 	fsevent.Hooks[0] = fseventMixinHooks0[0]
@@ -152,6 +214,70 @@ func init() {
 	groupDescSettings := groupFields[4].Descriptor()
 	// group.DefaultSettings holds the default value on creation for the settings field.
 	group.DefaultSettings = groupDescSettings.Default.(*types.GroupSetting)
+	interactionreportFields := schema.InteractionReport{}.Fields()
+	_ = interactionreportFields
+	// interactionreportDescBizType is the schema descriptor for biz_type field.
+	interactionreportDescBizType := interactionreportFields[0].Descriptor()
+	// interactionreport.BizTypeValidator is a validator for the "biz_type" field. It is called by the builders before save.
+	interactionreport.BizTypeValidator = interactionreportDescBizType.Validators[0].(func(string) error)
+	// interactionreportDescDetail is the schema descriptor for detail field.
+	interactionreportDescDetail := interactionreportFields[4].Descriptor()
+	// interactionreport.DefaultDetail holds the default value on creation for the detail field.
+	interactionreport.DefaultDetail = interactionreportDescDetail.Default.(string)
+	// interactionreport.DetailValidator is a validator for the "detail" field. It is called by the builders before save.
+	interactionreport.DetailValidator = interactionreportDescDetail.Validators[0].(func(string) error)
+	// interactionreportDescStatus is the schema descriptor for status field.
+	interactionreportDescStatus := interactionreportFields[5].Descriptor()
+	// interactionreport.DefaultStatus holds the default value on creation for the status field.
+	interactionreport.DefaultStatus = interactionreportDescStatus.Default.(int)
+	// interactionreportDescHandledBy is the schema descriptor for handled_by field.
+	interactionreportDescHandledBy := interactionreportFields[6].Descriptor()
+	// interactionreport.DefaultHandledBy holds the default value on creation for the handled_by field.
+	interactionreport.DefaultHandledBy = interactionreportDescHandledBy.Default.(int)
+	// interactionreportDescCreatedAt is the schema descriptor for created_at field.
+	interactionreportDescCreatedAt := interactionreportFields[8].Descriptor()
+	// interactionreport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	interactionreport.DefaultCreatedAt = interactionreportDescCreatedAt.Default.(func() time.Time)
+	likecountFields := schema.LikeCount{}.Fields()
+	_ = likecountFields
+	// likecountDescBizType is the schema descriptor for biz_type field.
+	likecountDescBizType := likecountFields[0].Descriptor()
+	// likecount.BizTypeValidator is a validator for the "biz_type" field. It is called by the builders before save.
+	likecount.BizTypeValidator = likecountDescBizType.Validators[0].(func(string) error)
+	// likecountDescCount is the schema descriptor for count field.
+	likecountDescCount := likecountFields[2].Descriptor()
+	// likecount.DefaultCount holds the default value on creation for the count field.
+	likecount.DefaultCount = likecountDescCount.Default.(int64)
+	// likecountDescCreatedAt is the schema descriptor for created_at field.
+	likecountDescCreatedAt := likecountFields[3].Descriptor()
+	// likecount.DefaultCreatedAt holds the default value on creation for the created_at field.
+	likecount.DefaultCreatedAt = likecountDescCreatedAt.Default.(func() time.Time)
+	// likecountDescUpdatedAt is the schema descriptor for updated_at field.
+	likecountDescUpdatedAt := likecountFields[4].Descriptor()
+	// likecount.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	likecount.DefaultUpdatedAt = likecountDescUpdatedAt.Default.(func() time.Time)
+	// likecount.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	likecount.UpdateDefaultUpdatedAt = likecountDescUpdatedAt.UpdateDefault.(func() time.Time)
+	likerecordFields := schema.LikeRecord{}.Fields()
+	_ = likerecordFields
+	// likerecordDescBizType is the schema descriptor for biz_type field.
+	likerecordDescBizType := likerecordFields[1].Descriptor()
+	// likerecord.BizTypeValidator is a validator for the "biz_type" field. It is called by the builders before save.
+	likerecord.BizTypeValidator = likerecordDescBizType.Validators[0].(func(string) error)
+	// likerecordDescStatus is the schema descriptor for status field.
+	likerecordDescStatus := likerecordFields[3].Descriptor()
+	// likerecord.DefaultStatus holds the default value on creation for the status field.
+	likerecord.DefaultStatus = likerecordDescStatus.Default.(int)
+	// likerecordDescCreatedAt is the schema descriptor for created_at field.
+	likerecordDescCreatedAt := likerecordFields[4].Descriptor()
+	// likerecord.DefaultCreatedAt holds the default value on creation for the created_at field.
+	likerecord.DefaultCreatedAt = likerecordDescCreatedAt.Default.(func() time.Time)
+	// likerecordDescUpdatedAt is the schema descriptor for updated_at field.
+	likerecordDescUpdatedAt := likerecordFields[5].Descriptor()
+	// likerecord.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	likerecord.DefaultUpdatedAt = likerecordDescUpdatedAt.Default.(func() time.Time)
+	// likerecord.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	likerecord.UpdateDefaultUpdatedAt = likerecordDescUpdatedAt.UpdateDefault.(func() time.Time)
 	metadataMixin := schema.Metadata{}.Mixin()
 	metadataMixinHooks0 := metadataMixin[0].Hooks()
 	metadata.Hooks[0] = metadataMixinHooks0[0]
@@ -171,10 +297,42 @@ func init() {
 	metadata.DefaultUpdatedAt = metadataDescUpdatedAt.Default.(func() time.Time)
 	// metadata.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	metadata.UpdateDefaultUpdatedAt = metadataDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// metadataDescName is the schema descriptor for name field.
+	metadataDescName := metadataFields[0].Descriptor()
+	// metadata.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	metadata.NameValidator = metadataDescName.Validators[0].(func(string) error)
 	// metadataDescIsPublic is the schema descriptor for is_public field.
 	metadataDescIsPublic := metadataFields[3].Descriptor()
 	// metadata.DefaultIsPublic holds the default value on creation for the is_public field.
 	metadata.DefaultIsPublic = metadataDescIsPublic.Default.(bool)
+	moderationlogFields := schema.ModerationLog{}.Fields()
+	_ = moderationlogFields
+	// moderationlogDescBizType is the schema descriptor for biz_type field.
+	moderationlogDescBizType := moderationlogFields[0].Descriptor()
+	// moderationlog.BizTypeValidator is a validator for the "biz_type" field. It is called by the builders before save.
+	moderationlog.BizTypeValidator = moderationlogDescBizType.Validators[0].(func(string) error)
+	// moderationlogDescScene is the schema descriptor for scene field.
+	moderationlogDescScene := moderationlogFields[2].Descriptor()
+	// moderationlog.SceneValidator is a validator for the "scene" field. It is called by the builders before save.
+	moderationlog.SceneValidator = moderationlogDescScene.Validators[0].(func(string) error)
+	// moderationlogDescAction is the schema descriptor for action field.
+	moderationlogDescAction := moderationlogFields[3].Descriptor()
+	// moderationlog.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	moderationlog.ActionValidator = moderationlogDescAction.Validators[0].(func(string) error)
+	// moderationlogDescRule is the schema descriptor for rule field.
+	moderationlogDescRule := moderationlogFields[4].Descriptor()
+	// moderationlog.DefaultRule holds the default value on creation for the rule field.
+	moderationlog.DefaultRule = moderationlogDescRule.Default.(string)
+	// moderationlog.RuleValidator is a validator for the "rule" field. It is called by the builders before save.
+	moderationlog.RuleValidator = moderationlogDescRule.Validators[0].(func(string) error)
+	// moderationlogDescOperatorID is the schema descriptor for operator_id field.
+	moderationlogDescOperatorID := moderationlogFields[5].Descriptor()
+	// moderationlog.DefaultOperatorID holds the default value on creation for the operator_id field.
+	moderationlog.DefaultOperatorID = moderationlogDescOperatorID.Default.(int)
+	// moderationlogDescCreatedAt is the schema descriptor for created_at field.
+	moderationlogDescCreatedAt := moderationlogFields[7].Descriptor()
+	// moderationlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	moderationlog.DefaultCreatedAt = moderationlogDescCreatedAt.Default.(func() time.Time)
 	nodeMixin := schema.Node{}.Mixin()
 	nodeMixinHooks0 := nodeMixin[0].Hooks()
 	node.Hooks[0] = nodeMixinHooks0[0]
@@ -314,6 +472,10 @@ func init() {
 	setting.DefaultUpdatedAt = settingDescUpdatedAt.Default.(func() time.Time)
 	// setting.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	setting.UpdateDefaultUpdatedAt = settingDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// settingDescName is the schema descriptor for name field.
+	settingDescName := settingFields[0].Descriptor()
+	// setting.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	setting.NameValidator = settingDescName.Validators[0].(func(string) error)
 	shareMixin := schema.Share{}.Mixin()
 	shareMixinHooks0 := shareMixin[0].Hooks()
 	share.Hooks[0] = shareMixinHooks0[0]
@@ -421,6 +583,6 @@ func init() {
 }
 
 const (
-	Version = "v0.13.0"                                         // Version of ent codegen.
-	Sum     = "h1:DclxWczaCpyiKn6ZWVcJjq1zIKtJ11iNKy+08lNYsJE=" // Sum of ent codegen.
+	Version = "v0.13.1"                                         // Version of ent codegen.
+	Sum     = "h1:uD8QwN1h6SNphdCCzmkMN3feSUzNnVvV/WIkHKMbzOE=" // Sum of ent codegen.
 )

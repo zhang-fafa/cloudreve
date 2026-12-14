@@ -39,6 +39,10 @@ type File struct {
 	FileChildren int `json:"file_children,omitempty"`
 	// IsSymbolic holds the value of the "is_symbolic" field.
 	IsSymbolic bool `json:"is_symbolic,omitempty"`
+	// ViewCount holds the value of the "view_count" field.
+	ViewCount int `json:"view_count,omitempty"`
+	// RecommendCount holds the value of the "recommend_count" field.
+	RecommendCount int `json:"recommend_count,omitempty"`
 	// Props holds the value of the "props" field.
 	Props *types.FileProps `json:"props,omitempty"`
 	// StoragePolicyFiles holds the value of the "storage_policy_files" field.
@@ -75,12 +79,10 @@ type FileEdges struct {
 // OwnerOrErr returns the Owner value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e FileEdges) OwnerOrErr() (*User, error) {
-	if e.loadedTypes[0] {
-		if e.Owner == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: user.Label}
-		}
+	if e.Owner != nil {
 		return e.Owner, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "owner"}
 }
@@ -88,12 +90,10 @@ func (e FileEdges) OwnerOrErr() (*User, error) {
 // StoragePoliciesOrErr returns the StoragePolicies value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e FileEdges) StoragePoliciesOrErr() (*StoragePolicy, error) {
-	if e.loadedTypes[1] {
-		if e.StoragePolicies == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: storagepolicy.Label}
-		}
+	if e.StoragePolicies != nil {
 		return e.StoragePolicies, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: storagepolicy.Label}
 	}
 	return nil, &NotLoadedError{edge: "storage_policies"}
 }
@@ -101,12 +101,10 @@ func (e FileEdges) StoragePoliciesOrErr() (*StoragePolicy, error) {
 // ParentOrErr returns the Parent value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e FileEdges) ParentOrErr() (*File, error) {
-	if e.loadedTypes[2] {
-		if e.Parent == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: file.Label}
-		}
+	if e.Parent != nil {
 		return e.Parent, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: file.Label}
 	}
 	return nil, &NotLoadedError{edge: "parent"}
 }
@@ -165,7 +163,7 @@ func (*File) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case file.FieldIsSymbolic:
 			values[i] = new(sql.NullBool)
-		case file.FieldID, file.FieldType, file.FieldOwnerID, file.FieldSize, file.FieldPrimaryEntity, file.FieldFileChildren, file.FieldStoragePolicyFiles:
+		case file.FieldID, file.FieldType, file.FieldOwnerID, file.FieldSize, file.FieldPrimaryEntity, file.FieldFileChildren, file.FieldViewCount, file.FieldRecommendCount, file.FieldStoragePolicyFiles:
 			values[i] = new(sql.NullInt64)
 		case file.FieldName:
 			values[i] = new(sql.NullString)
@@ -245,6 +243,18 @@ func (f *File) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field is_symbolic", values[i])
 			} else if value.Valid {
 				f.IsSymbolic = value.Bool
+			}
+		case file.FieldViewCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field view_count", values[i])
+			} else if value.Valid {
+				f.ViewCount = int(value.Int64)
+			}
+		case file.FieldRecommendCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recommend_count", values[i])
+			} else if value.Valid {
+				f.RecommendCount = int(value.Int64)
 			}
 		case file.FieldProps:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -362,6 +372,12 @@ func (f *File) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("is_symbolic=")
 	builder.WriteString(fmt.Sprintf("%v", f.IsSymbolic))
+	builder.WriteString(", ")
+	builder.WriteString("view_count=")
+	builder.WriteString(fmt.Sprintf("%v", f.ViewCount))
+	builder.WriteString(", ")
+	builder.WriteString("recommend_count=")
+	builder.WriteString(fmt.Sprintf("%v", f.RecommendCount))
 	builder.WriteString(", ")
 	builder.WriteString("props=")
 	builder.WriteString(fmt.Sprintf("%v", f.Props))

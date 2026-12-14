@@ -33,6 +33,10 @@ const (
 	FieldFileChildren = "file_children"
 	// FieldIsSymbolic holds the string denoting the is_symbolic field in the database.
 	FieldIsSymbolic = "is_symbolic"
+	// FieldViewCount holds the string denoting the view_count field in the database.
+	FieldViewCount = "view_count"
+	// FieldRecommendCount holds the string denoting the recommend_count field in the database.
+	FieldRecommendCount = "recommend_count"
 	// FieldProps holds the string denoting the props field in the database.
 	FieldProps = "props"
 	// FieldStoragePolicyFiles holds the string denoting the storage_policy_files field in the database.
@@ -117,6 +121,8 @@ var Columns = []string{
 	FieldPrimaryEntity,
 	FieldFileChildren,
 	FieldIsSymbolic,
+	FieldViewCount,
+	FieldRecommendCount,
 	FieldProps,
 	FieldStoragePolicyFiles,
 }
@@ -152,6 +158,10 @@ var (
 	DefaultSize int64
 	// DefaultIsSymbolic holds the default value on creation for the "is_symbolic" field.
 	DefaultIsSymbolic bool
+	// DefaultViewCount holds the default value on creation for the "view_count" field.
+	DefaultViewCount int
+	// DefaultRecommendCount holds the default value on creation for the "recommend_count" field.
+	DefaultRecommendCount int
 )
 
 // OrderOption defines the ordering options for the File queries.
@@ -205,6 +215,16 @@ func ByFileChildren(opts ...sql.OrderTermOption) OrderOption {
 // ByIsSymbolic orders the results by the is_symbolic field.
 func ByIsSymbolic(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsSymbolic, opts...).ToFunc()
+}
+
+// ByViewCount orders the results by the view_count field.
+func ByViewCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldViewCount, opts...).ToFunc()
+}
+
+// ByRecommendCount orders the results by the recommend_count field.
+func ByRecommendCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecommendCount, opts...).ToFunc()
 }
 
 // ByStoragePolicyFiles orders the results by the storage_policy_files field.

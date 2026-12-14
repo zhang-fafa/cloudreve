@@ -7,6 +7,9 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
+// MaxLen for indexed string columns to fit within MySQL's 767-byte
+// index key limit under utf8mb4 (191 chars * 4 bytes = 764 bytes).
+
 // Metadata holds the schema definition for the Metadata entity.
 type Metadata struct {
 	ent.Schema
@@ -15,7 +18,8 @@ type Metadata struct {
 // Fields of the Metadata.
 func (Metadata) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name"),
+		field.String("name").
+			MaxLen(191),
 		field.Text("value"),
 		field.Int("file_id"),
 		field.Bool("is_public").

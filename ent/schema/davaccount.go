@@ -20,6 +20,7 @@ func (DavAccount) Fields() []ent.Field {
 		field.String("name"),
 		field.Text("uri"),
 		field.String("password").
+			MaxLen(64).
 			Sensitive(),
 		field.Bytes("options").GoType(&boolset.BooleanSet{}),
 		field.JSON("props", &types.DavAccountProps{}).

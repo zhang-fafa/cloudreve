@@ -8,13 +8,19 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmaku"
+	"github.com/cloudreve/Cloudreve/v4/ent/danmakublock"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/interactionreport"
+	"github.com/cloudreve/Cloudreve/v4/ent/likecount"
+	"github.com/cloudreve/Cloudreve/v4/ent/likerecord"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/cloudreve/Cloudreve/v4/ent/moderationlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthclient"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthgrant"
@@ -81,6 +87,60 @@ func (f TraverseFunc) Traverse(ctx context.Context, q ent.Query) error {
 		return err
 	}
 	return f(ctx, query)
+}
+
+// The DanmakuFunc type is an adapter to allow the use of ordinary function as a Querier.
+type DanmakuFunc func(context.Context, *ent.DanmakuQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f DanmakuFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.DanmakuQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.DanmakuQuery", q)
+}
+
+// The TraverseDanmaku type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseDanmaku func(context.Context, *ent.DanmakuQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseDanmaku) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseDanmaku) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.DanmakuQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.DanmakuQuery", q)
+}
+
+// The DanmakuBlockFunc type is an adapter to allow the use of ordinary function as a Querier.
+type DanmakuBlockFunc func(context.Context, *ent.DanmakuBlockQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f DanmakuBlockFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.DanmakuBlockQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.DanmakuBlockQuery", q)
+}
+
+// The TraverseDanmakuBlock type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseDanmakuBlock func(context.Context, *ent.DanmakuBlockQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseDanmakuBlock) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseDanmakuBlock) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.DanmakuBlockQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.DanmakuBlockQuery", q)
 }
 
 // The DavAccountFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -245,6 +305,87 @@ func (f TraverseGroup) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.GroupQuery", q)
 }
 
+// The InteractionReportFunc type is an adapter to allow the use of ordinary function as a Querier.
+type InteractionReportFunc func(context.Context, *ent.InteractionReportQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f InteractionReportFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.InteractionReportQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.InteractionReportQuery", q)
+}
+
+// The TraverseInteractionReport type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseInteractionReport func(context.Context, *ent.InteractionReportQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseInteractionReport) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseInteractionReport) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.InteractionReportQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.InteractionReportQuery", q)
+}
+
+// The LikeCountFunc type is an adapter to allow the use of ordinary function as a Querier.
+type LikeCountFunc func(context.Context, *ent.LikeCountQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f LikeCountFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.LikeCountQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.LikeCountQuery", q)
+}
+
+// The TraverseLikeCount type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseLikeCount func(context.Context, *ent.LikeCountQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseLikeCount) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseLikeCount) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.LikeCountQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.LikeCountQuery", q)
+}
+
+// The LikeRecordFunc type is an adapter to allow the use of ordinary function as a Querier.
+type LikeRecordFunc func(context.Context, *ent.LikeRecordQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f LikeRecordFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.LikeRecordQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.LikeRecordQuery", q)
+}
+
+// The TraverseLikeRecord type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseLikeRecord func(context.Context, *ent.LikeRecordQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseLikeRecord) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseLikeRecord) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.LikeRecordQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.LikeRecordQuery", q)
+}
+
 // The MetadataFunc type is an adapter to allow the use of ordinary function as a Querier.
 type MetadataFunc func(context.Context, *ent.MetadataQuery) (ent.Value, error)
 
@@ -270,6 +411,33 @@ func (f TraverseMetadata) Traverse(ctx context.Context, q ent.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *ent.MetadataQuery", q)
+}
+
+// The ModerationLogFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ModerationLogFunc func(context.Context, *ent.ModerationLogQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ModerationLogFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ModerationLogQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ModerationLogQuery", q)
+}
+
+// The TraverseModerationLog type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseModerationLog func(context.Context, *ent.ModerationLogQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseModerationLog) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseModerationLog) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ModerationLogQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ModerationLogQuery", q)
 }
 
 // The NodeFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -518,6 +686,10 @@ func (f TraverseUser) Traverse(ctx context.Context, q ent.Query) error {
 // NewQuery returns the generic Query interface for the given typed query.
 func NewQuery(q ent.Query) (Query, error) {
 	switch q := q.(type) {
+	case *ent.DanmakuQuery:
+		return &query[*ent.DanmakuQuery, predicate.Danmaku, danmaku.OrderOption]{typ: ent.TypeDanmaku, tq: q}, nil
+	case *ent.DanmakuBlockQuery:
+		return &query[*ent.DanmakuBlockQuery, predicate.DanmakuBlock, danmakublock.OrderOption]{typ: ent.TypeDanmakuBlock, tq: q}, nil
 	case *ent.DavAccountQuery:
 		return &query[*ent.DavAccountQuery, predicate.DavAccount, davaccount.OrderOption]{typ: ent.TypeDavAccount, tq: q}, nil
 	case *ent.DirectLinkQuery:
@@ -530,8 +702,16 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.FsEventQuery, predicate.FsEvent, fsevent.OrderOption]{typ: ent.TypeFsEvent, tq: q}, nil
 	case *ent.GroupQuery:
 		return &query[*ent.GroupQuery, predicate.Group, group.OrderOption]{typ: ent.TypeGroup, tq: q}, nil
+	case *ent.InteractionReportQuery:
+		return &query[*ent.InteractionReportQuery, predicate.InteractionReport, interactionreport.OrderOption]{typ: ent.TypeInteractionReport, tq: q}, nil
+	case *ent.LikeCountQuery:
+		return &query[*ent.LikeCountQuery, predicate.LikeCount, likecount.OrderOption]{typ: ent.TypeLikeCount, tq: q}, nil
+	case *ent.LikeRecordQuery:
+		return &query[*ent.LikeRecordQuery, predicate.LikeRecord, likerecord.OrderOption]{typ: ent.TypeLikeRecord, tq: q}, nil
 	case *ent.MetadataQuery:
 		return &query[*ent.MetadataQuery, predicate.Metadata, metadata.OrderOption]{typ: ent.TypeMetadata, tq: q}, nil
+	case *ent.ModerationLogQuery:
+		return &query[*ent.ModerationLogQuery, predicate.ModerationLog, moderationlog.OrderOption]{typ: ent.TypeModerationLog, tq: q}, nil
 	case *ent.NodeQuery:
 		return &query[*ent.NodeQuery, predicate.Node, node.OrderOption]{typ: ent.TypeNode, tq: q}, nil
 	case *ent.OAuthClientQuery:

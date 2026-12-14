@@ -101,12 +101,10 @@ func (e StoragePolicyEdges) EntitiesOrErr() ([]*Entity, error) {
 // NodeOrErr returns the Node value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e StoragePolicyEdges) NodeOrErr() (*Node, error) {
-	if e.loadedTypes[3] {
-		if e.Node == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: node.Label}
-		}
+	if e.Node != nil {
 		return e.Node, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: node.Label}
 	}
 	return nil, &NotLoadedError{edge: "node"}
 }

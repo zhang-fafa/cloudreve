@@ -17,7 +17,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
 	adminsvc "github.com/cloudreve/Cloudreve/v4/service/admin"
 	"github.com/cloudreve/Cloudreve/v4/service/basic"
+	danmakusvc "github.com/cloudreve/Cloudreve/v4/service/danmaku"
 	"github.com/cloudreve/Cloudreve/v4/service/explorer"
+	interactsvc "github.com/cloudreve/Cloudreve/v4/service/interact"
 	"github.com/cloudreve/Cloudreve/v4/service/node"
 	"github.com/cloudreve/Cloudreve/v4/service/oauth"
 	"github.com/cloudreve/Cloudreve/v4/service/setting"
@@ -879,10 +881,80 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			//)
 		}
 
+		// 弹幕实时通道，使用一次性票据或 Cookie 鉴权
+		danmakuRealtime := v4.Group("danmaku")
+		{
+			// WebSocket 连接
+			danmakuRealtime.GET("ws",
+				controllers.FromQuery[danmakusvc.WSConnectService](danmakusvc.WSConnectParamCtx{}),
+				controllers.DanmakuWS,
+			)
+			// SSE 降级
+			danmakuRealtime.GET("stream",
+				controllers.FromQuery[danmakusvc.StreamService](danmakusvc.StreamParamCtx{}),
+				controllers.DanmakuSSE,
+			)
+		}
+
 		// 需要登录保护的
 		auth := v4.Group("")
 		auth.Use(middleware.LoginRequired())
 		{
+			// 互动（点赞）
+			interact := auth.Group("interact")
+			{
+				// 点赞/取消点赞
+				interact.POST("like",
+					controllers.FromJSON[interactsvc.LikeService](interactsvc.LikeParamCtx{}),
+					controllers.ToggleLike,
+				)
+				// 查询点赞状态
+				interact.GET("like/status",
+					controllers.FromQuery[interactsvc.LikeStatusService](interactsvc.LikeStatusParamCtx{}),
+					controllers.GetLikeStatus,
+				)
+				// 查询点赞列表
+				interact.GET("like/list",
+					controllers.FromQuery[interactsvc.ListLikeService](interactsvc.ListLikeParamCtx{}),
+					controllers.ListLikes,
+				)
+				// 举报弹幕
+				interact.POST("report",
+					controllers.FromJSON[danmakusvc.ReportService](danmakusvc.ReportParamCtx{}),
+					controllers.ReportInteraction,
+				)
+			}
+
+			// 弹幕
+			danmaku := auth.Group("danmaku")
+			{
+				// 发送弹幕
+				danmaku.POST("",
+					controllers.FromJSON[danmakusvc.SendService](danmakusvc.SendParamCtx{}),
+					controllers.SendDanmaku,
+				)
+				// 按时间窗拉取弹幕
+				danmaku.GET("list",
+					controllers.FromQuery[danmakusvc.ListService](danmakusvc.ListParamCtx{}),
+					controllers.ListDanmaku,
+				)
+				// 我发送的弹幕
+				danmaku.GET("mine",
+					controllers.FromQuery[danmakusvc.MineService](danmakusvc.MineParamCtx{}),
+					controllers.ListMyDanmaku,
+				)
+				// 删除弹幕
+				danmaku.DELETE(":id",
+					controllers.FromUri[danmakusvc.DeleteService](danmakusvc.DeleteParamCtx{}),
+					controllers.DeleteDanmaku,
+				)
+				// 获取 WebSocket 一次性票据
+				danmaku.POST("ws-ticket",
+					controllers.FromJSON[danmakusvc.WSTicketService](danmakusvc.WSTicketParamCtx{}),
+					controllers.DanmakuWSTicket,
+				)
+			}
+
 			// 管理
 			admin := auth.Group("admin", middleware.IsAdmin())
 			admin.Use(middleware.RequiredScopes(types.ScopeAdminRead))
@@ -891,6 +963,21 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 					controllers.FromQuery[adminsvc.SummaryService](adminsvc.SummaryParamCtx{}),
 					controllers.AdminSummary,
 				)
+
+				danmaku := admin.Group("danmaku")
+				{
+					// 举报列表
+					danmaku.GET("reports",
+						controllers.FromQuery[danmakusvc.AdminListReportsService](danmakusvc.AdminReportsParamCtx{}),
+						controllers.AdminListDanmakuReports,
+					)
+					// 隐藏/恢复弹幕
+					danmaku.POST(":id/hide",
+						middleware.RequiredScopes(types.ScopeAdminWrite),
+						controllers.FromJSON[danmakusvc.AdminHideService](danmakusvc.AdminHideParamCtx{}),
+						controllers.AdminHideDanmaku,
+					)
+				}
 
 				settings := admin.Group("settings")
 				{

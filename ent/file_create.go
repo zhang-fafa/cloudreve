@@ -131,6 +131,34 @@ func (fc *FileCreate) SetNillableIsSymbolic(b *bool) *FileCreate {
 	return fc
 }
 
+// SetViewCount sets the "view_count" field.
+func (fc *FileCreate) SetViewCount(i int) *FileCreate {
+	fc.mutation.SetViewCount(i)
+	return fc
+}
+
+// SetNillableViewCount sets the "view_count" field if the given value is not nil.
+func (fc *FileCreate) SetNillableViewCount(i *int) *FileCreate {
+	if i != nil {
+		fc.SetViewCount(*i)
+	}
+	return fc
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (fc *FileCreate) SetRecommendCount(i int) *FileCreate {
+	fc.mutation.SetRecommendCount(i)
+	return fc
+}
+
+// SetNillableRecommendCount sets the "recommend_count" field if the given value is not nil.
+func (fc *FileCreate) SetNillableRecommendCount(i *int) *FileCreate {
+	if i != nil {
+		fc.SetRecommendCount(*i)
+	}
+	return fc
+}
+
 // SetProps sets the "props" field.
 func (fc *FileCreate) SetProps(tp *types.FileProps) *FileCreate {
 	fc.mutation.SetProps(tp)
@@ -328,6 +356,14 @@ func (fc *FileCreate) defaults() error {
 		v := file.DefaultIsSymbolic
 		fc.mutation.SetIsSymbolic(v)
 	}
+	if _, ok := fc.mutation.ViewCount(); !ok {
+		v := file.DefaultViewCount
+		fc.mutation.SetViewCount(v)
+	}
+	if _, ok := fc.mutation.RecommendCount(); !ok {
+		v := file.DefaultRecommendCount
+		fc.mutation.SetRecommendCount(v)
+	}
 	return nil
 }
 
@@ -353,6 +389,12 @@ func (fc *FileCreate) check() error {
 	}
 	if _, ok := fc.mutation.IsSymbolic(); !ok {
 		return &ValidationError{Name: "is_symbolic", err: errors.New(`ent: missing required field "File.is_symbolic"`)}
+	}
+	if _, ok := fc.mutation.ViewCount(); !ok {
+		return &ValidationError{Name: "view_count", err: errors.New(`ent: missing required field "File.view_count"`)}
+	}
+	if _, ok := fc.mutation.RecommendCount(); !ok {
+		return &ValidationError{Name: "recommend_count", err: errors.New(`ent: missing required field "File.recommend_count"`)}
 	}
 	if _, ok := fc.mutation.OwnerID(); !ok {
 		return &ValidationError{Name: "owner", err: errors.New(`ent: missing required edge "File.owner"`)}
@@ -418,6 +460,14 @@ func (fc *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 	if value, ok := fc.mutation.IsSymbolic(); ok {
 		_spec.SetField(file.FieldIsSymbolic, field.TypeBool, value)
 		_node.IsSymbolic = value
+	}
+	if value, ok := fc.mutation.ViewCount(); ok {
+		_spec.SetField(file.FieldViewCount, field.TypeInt, value)
+		_node.ViewCount = value
+	}
+	if value, ok := fc.mutation.RecommendCount(); ok {
+		_spec.SetField(file.FieldRecommendCount, field.TypeInt, value)
+		_node.RecommendCount = value
 	}
 	if value, ok := fc.mutation.Props(); ok {
 		_spec.SetField(file.FieldProps, field.TypeJSON, value)
@@ -732,6 +782,42 @@ func (u *FileUpsert) UpdateIsSymbolic() *FileUpsert {
 	return u
 }
 
+// SetViewCount sets the "view_count" field.
+func (u *FileUpsert) SetViewCount(v int) *FileUpsert {
+	u.Set(file.FieldViewCount, v)
+	return u
+}
+
+// UpdateViewCount sets the "view_count" field to the value that was provided on create.
+func (u *FileUpsert) UpdateViewCount() *FileUpsert {
+	u.SetExcluded(file.FieldViewCount)
+	return u
+}
+
+// AddViewCount adds v to the "view_count" field.
+func (u *FileUpsert) AddViewCount(v int) *FileUpsert {
+	u.Add(file.FieldViewCount, v)
+	return u
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (u *FileUpsert) SetRecommendCount(v int) *FileUpsert {
+	u.Set(file.FieldRecommendCount, v)
+	return u
+}
+
+// UpdateRecommendCount sets the "recommend_count" field to the value that was provided on create.
+func (u *FileUpsert) UpdateRecommendCount() *FileUpsert {
+	u.SetExcluded(file.FieldRecommendCount)
+	return u
+}
+
+// AddRecommendCount adds v to the "recommend_count" field.
+func (u *FileUpsert) AddRecommendCount(v int) *FileUpsert {
+	u.Add(file.FieldRecommendCount, v)
+	return u
+}
+
 // SetProps sets the "props" field.
 func (u *FileUpsert) SetProps(v *types.FileProps) *FileUpsert {
 	u.Set(file.FieldProps, v)
@@ -957,6 +1043,48 @@ func (u *FileUpsertOne) SetIsSymbolic(v bool) *FileUpsertOne {
 func (u *FileUpsertOne) UpdateIsSymbolic() *FileUpsertOne {
 	return u.Update(func(s *FileUpsert) {
 		s.UpdateIsSymbolic()
+	})
+}
+
+// SetViewCount sets the "view_count" field.
+func (u *FileUpsertOne) SetViewCount(v int) *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.SetViewCount(v)
+	})
+}
+
+// AddViewCount adds v to the "view_count" field.
+func (u *FileUpsertOne) AddViewCount(v int) *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.AddViewCount(v)
+	})
+}
+
+// UpdateViewCount sets the "view_count" field to the value that was provided on create.
+func (u *FileUpsertOne) UpdateViewCount() *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.UpdateViewCount()
+	})
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (u *FileUpsertOne) SetRecommendCount(v int) *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.SetRecommendCount(v)
+	})
+}
+
+// AddRecommendCount adds v to the "recommend_count" field.
+func (u *FileUpsertOne) AddRecommendCount(v int) *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.AddRecommendCount(v)
+	})
+}
+
+// UpdateRecommendCount sets the "recommend_count" field to the value that was provided on create.
+func (u *FileUpsertOne) UpdateRecommendCount() *FileUpsertOne {
+	return u.Update(func(s *FileUpsert) {
+		s.UpdateRecommendCount()
 	})
 }
 
@@ -1362,6 +1490,48 @@ func (u *FileUpsertBulk) SetIsSymbolic(v bool) *FileUpsertBulk {
 func (u *FileUpsertBulk) UpdateIsSymbolic() *FileUpsertBulk {
 	return u.Update(func(s *FileUpsert) {
 		s.UpdateIsSymbolic()
+	})
+}
+
+// SetViewCount sets the "view_count" field.
+func (u *FileUpsertBulk) SetViewCount(v int) *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.SetViewCount(v)
+	})
+}
+
+// AddViewCount adds v to the "view_count" field.
+func (u *FileUpsertBulk) AddViewCount(v int) *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.AddViewCount(v)
+	})
+}
+
+// UpdateViewCount sets the "view_count" field to the value that was provided on create.
+func (u *FileUpsertBulk) UpdateViewCount() *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.UpdateViewCount()
+	})
+}
+
+// SetRecommendCount sets the "recommend_count" field.
+func (u *FileUpsertBulk) SetRecommendCount(v int) *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.SetRecommendCount(v)
+	})
+}
+
+// AddRecommendCount adds v to the "recommend_count" field.
+func (u *FileUpsertBulk) AddRecommendCount(v int) *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.AddRecommendCount(v)
+	})
+}
+
+// UpdateRecommendCount sets the "recommend_count" field to the value that was provided on create.
+func (u *FileUpsertBulk) UpdateRecommendCount() *FileUpsertBulk {
+	return u.Update(func(s *FileUpsert) {
+		s.UpdateRecommendCount()
 	})
 }
 

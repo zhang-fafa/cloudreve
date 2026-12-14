@@ -31,13 +31,45 @@ const (
 func InitializeDBClient(l logging.Logger,
 	client *ent.Client, kv cache.Driver, requiredDbVersion string) (*ent.Client, error) {
 	ctx := context.WithValue(context.Background(), logging.LoggerCtx{}, l)
+
+	// ent AutoMigrate 是幂等的：对已存在的表会 ADD 缺失列，对缺失表会 CREATE TABLE。
+	// 每次启动都执行一次，确保新增字段（如 view_count、recommend_count）能被自动添加，
+	// 不依赖数据库版本号变化才能触发迁移。
+	if err := client.Schema.Create(ctx); err != nil {
+		return nil, fmt.Errorf("failed to ensure schema (auto-migrate): %w", err)
+	}
+	l.Info("Database schema ensured via auto-migration.")
+
 	if needMigration(client, ctx, requiredDbVersion) {
-		// Run the auto migration tool.
-		if err := migrate(l, client, ctx, kv, requiredDbVersion); err != nil {
-			return nil, fmt.Errorf("failed to migrate database: %w", err)
+		l.Info("Start initializing database schema...")
+
+		migrateDefaultSettings(l, client, ctx, kv)
+
+		if err := migrateDefaultStoragePolicy(l, client, ctx); err != nil {
+			return nil, fmt.Errorf("failed migrating default storage policy: %w", err)
 		}
+
+		if err := migrateSysGroups(l, client, ctx); err != nil {
+			return nil, fmt.Errorf("failed migrating system groups: %w", err)
+		}
+
+		if err := migrateOAuthClient(l, client, ctx); err != nil {
+			return nil, fmt.Errorf("failed migrating OAuth client: %w", err)
+		}
+
+		if err := applyPatches(l, client, ctx, requiredDbVersion); err != nil {
+			return nil, fmt.Errorf("failed applying schema patches: %w", err)
+		}
+
+		client.Setting.Create().SetName(DBVersionPrefix + requiredDbVersion).SetValue("installed").Save(ctx)
 	} else {
 		l.Info("Database schema is up to date.")
+	}
+
+	// Ensure tables added by newer features exist on already initialized
+	// databases.
+	if err := ensureLikeSchema(l, client, ctx); err != nil {
+		return nil, fmt.Errorf("failed to migrate interaction schema: %w", err)
 	}
 
 	//createMockData(client, ctx)

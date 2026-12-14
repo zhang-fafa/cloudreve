@@ -7,10 +7,14 @@ import (
 	"os"
 	"strings"
 
+	"entgo.io/ent/dialect/sql/schema"
 	"github.com/Masterminds/semver/v3"
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/likecount"
+	"github.com/cloudreve/Cloudreve/v4/ent/likerecord"
+	entmigrate "github.com/cloudreve/Cloudreve/v4/ent/migrate"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/oauthclient"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
@@ -28,35 +32,6 @@ import (
 func needMigration(client *ent.Client, ctx context.Context, requiredDbVersion string) bool {
 	c, _ := client.Setting.Query().Where(setting.NameEQ(DBVersionPrefix + requiredDbVersion)).Count(ctx)
 	return c == 0
-}
-
-func migrate(l logging.Logger, client *ent.Client, ctx context.Context, kv cache.Driver, requiredDbVersion string) error {
-	l.Info("Start initializing database schema...")
-	l.Info("Creating basic table schema...")
-	if err := client.Schema.Create(ctx); err != nil {
-		return fmt.Errorf("Failed creating schema resources: %w", err)
-	}
-
-	migrateDefaultSettings(l, client, ctx, kv)
-
-	if err := migrateDefaultStoragePolicy(l, client, ctx); err != nil {
-		return fmt.Errorf("failed migrating default storage policy: %w", err)
-	}
-
-	if err := migrateSysGroups(l, client, ctx); err != nil {
-		return fmt.Errorf("failed migrating default storage policy: %w", err)
-	}
-
-	if err := migrateOAuthClient(l, client, ctx); err != nil {
-		return fmt.Errorf("failed migrating OAuth client: %w", err)
-	}
-
-	if err := applyPatches(l, client, ctx, requiredDbVersion); err != nil {
-		return fmt.Errorf("failed applying schema patches: %w", err)
-	}
-
-	client.Setting.Create().SetName(DBVersionPrefix + requiredDbVersion).SetValue("installed").Save(ctx)
-	return nil
 }
 
 func migrateDefaultSettings(l logging.Logger, client *ent.Client, ctx context.Context, kv cache.Driver) {
@@ -651,6 +626,49 @@ func applyPatches(l logging.Logger, client *ent.Client, ctx context.Context, req
 				return err
 			}
 		}
+	}
+
+	return nil
+}
+
+// likeSchemaVersion marks that the interaction tables were created.
+const likeSchemaVersion = "like_schema_version"
+
+// ensureLikeSchema creates the interaction tables for databases that were
+// initialized before the like feature was introduced. Only the interaction
+// tables are migrated so existing installations are not rebuilt.
+func ensureLikeSchema(l logging.Logger, client *ent.Client, ctx context.Context) error {
+	count, err := client.Setting.Query().Where(setting.NameEQ(likeSchemaVersion)).Count(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to query interaction schema version: %w", err)
+	}
+	if count > 0 {
+		return nil
+	}
+
+	l.Info("Creating interaction tables...")
+	tables, err := schema.CopyTables(entmigrate.Tables)
+	if err != nil {
+		return fmt.Errorf("failed to copy interaction table schema: %w", err)
+	}
+
+	interactionTables := make([]*schema.Table, 0, 2)
+	for _, table := range tables {
+		switch table.Name {
+		case likerecord.Table, likecount.Table:
+			interactionTables = append(interactionTables, table)
+		}
+	}
+
+	if err := entmigrate.Create(ctx, client.Schema, interactionTables); err != nil {
+		return fmt.Errorf("failed creating interaction tables: %w", err)
+	}
+
+	if _, err := client.Setting.Create().
+		SetName(likeSchemaVersion).
+		SetValue("installed").
+		Save(ctx); err != nil && !ent.IsConstraintError(err) {
+		return fmt.Errorf("failed recording interaction schema version: %w", err)
 	}
 
 	return nil

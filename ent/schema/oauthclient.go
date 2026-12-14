@@ -16,7 +16,7 @@ type OAuthClient struct {
 func (OAuthClient) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("guid").
-			MaxLen(255).
+			MaxLen(191).
 			Unique(),
 		field.String("secret").
 			MaxLen(255).

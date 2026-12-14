@@ -75,12 +75,10 @@ func (e EntityEdges) FileOrErr() ([]*File, error) {
 // UserOrErr returns the User value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e EntityEdges) UserOrErr() (*User, error) {
-	if e.loadedTypes[1] {
-		if e.User == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: user.Label}
-		}
+	if e.User != nil {
 		return e.User, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "user"}
 }
@@ -88,12 +86,10 @@ func (e EntityEdges) UserOrErr() (*User, error) {
 // StoragePolicyOrErr returns the StoragePolicy value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e EntityEdges) StoragePolicyOrErr() (*StoragePolicy, error) {
-	if e.loadedTypes[2] {
-		if e.StoragePolicy == nil {
-			// Edge was loaded but was not found.
-			return nil, &NotFoundError{label: storagepolicy.Label}
-		}
+	if e.StoragePolicy != nil {
 		return e.StoragePolicy, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: storagepolicy.Label}
 	}
 	return nil, &NotLoadedError{edge: "storage_policy"}
 }

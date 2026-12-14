@@ -20,6 +20,8 @@
   - [工作流任务](#7-工作流任务)
   - [WebDAV](#8-webdav)
   - [管理后台接口](#9-管理后台接口)
+  - [点赞互动](#10-点赞互动)
+  - [弹幕](#11-弹幕)
 - [数据结构](#数据结构)
 
 ---
@@ -166,6 +168,19 @@ Authorization: Basic base64(用户名:WebDAV密码)
 | 40077 | `CodeEntityNotExist` | Entity 不存在 |
 | 40078 | `CodeFileDeleted` | 文件已删除 |
 | 40089 | `CodeInsufficientScope` | OAuth Scope 不足 |
+| 40090 | `CodeInteractInvalidBizType` | 不支持的互动业务类型 |
+| 40091 | `CodeInteractTooFrequent` | 互动操作过于频繁 |
+| 40110 | `CodeDanmakuDisabled` | 弹幕功能未开启 |
+| 40111 | `CodeDanmakuRejected` | 弹幕内容未通过审核（预留，当前不会返回） |
+| 40112 | `CodeDanmakuTooFrequent` | 弹幕发送过于频繁 |
+| 40113 | `CodeDanmakuForbidden` | 无权操作该弹幕 |
+| 40114 | `CodeDanmakuNotFound` | 弹幕或文件不存在 |
+| 40115 | `CodeDanmakuPositionOutOfRange` | 弹幕时间点超出视频时长 |
+| 40116 | `CodeDanmakuDuplicate` | 重复弹幕内容 |
+| 40117 | `CodeDanmakuInvalidOption` | 弹幕模式/颜色/字号非法 |
+| 40118 | `CodeDanmakuInvalidTicket` | WebSocket 票据无效或过期 |
+| 40119 | `CodeDanmakuRoomFull` | 弹幕房间连接数已满 |
+| 40120 | `CodeDanmakuReportDuplicate` | 重复举报或举报过于频繁 |
 
 ### 服务端错误（5xxxx）
 
@@ -927,15 +942,26 @@ GET /api/v4/file/list?uri=cloudreve://my/&page=1&page_size=50&order_by=name&orde
 | `files[].urls` | 每个文件均附带；单个文件取 URL 失败时该项不带 `urls`，不影响整页。目录不会出现在 `files` 中，其中的文件以递归展开后的完整 `path` 返回 |
 | `expires` | 本页所有 URL 中最早的过期时间 |
 
-#### 4.9.2 随机推荐文件
+#### 4.9.2 推荐文件（多策略）
 
 ```
-GET /api/v4/file/recommend?uri=cloudreve://my/&count=10&download=false
+GET /api/v4/file/recommend?uri=cloudreve://my/&count=10&sort_by=view_count_asc&download=false
 ```
 
 **鉴权**：Token + `Files.Read`
 
-从指定目录中随机抽取文件返回，item 结构与 4.9.1 完全一致（文件信息 + `urls`）。仅返回文件类型，目录不会被推荐：候选集中出现的目录会被递归展开为其下所有层级的文件，再与直接文件一起随机抽取。每次请求结果随机，适合作"猜你喜欢 / 随机播放"等场景。
+从指定目录中推荐若干文件返回，item 结构与 4.9.1 完全一致（文件信息 + `urls`）。仅返回文件类型，目录不会被推荐：候选集中出现的目录会被递归展开为其下所有层级的文件，再与直接文件一起进入推荐流程。
+
+支持多种推荐排序策略，通过 `sort_by` 参数选择。默认纯随机推荐，适合"猜你喜欢 / 随机播放"等场景；加权策略可用于长尾文件扶持或热门内容推荐。
+
+每个文件 item 还会附带当前登录用户对它的点赞状态和计数：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `liked` | bool | 当前登录用户是否已点赞 |
+| `likeCount` | int64 | 该文件当前点赞总数 |
+
+点赞数据直接从点赞记录表读取，不走 Redis 缓存，保证与点赞接口最终一致；查不到计数行时会回退为 `like_record` 表的 `status=1` 行数。
 
 **Query 参数**：
 
@@ -943,8 +969,55 @@ GET /api/v4/file/recommend?uri=cloudreve://my/&count=10&download=false
 |------|------|------|------|
 | `uri` | string | ✅ | 推荐来源目录 URI，根目录为 `cloudreve://my/` |
 | `count` | int | ❌ | 推荐数量，默认 10 |
+| `sort_by` | string | ❌ | 推荐排序策略，详见下表 |
 | `download` | bool | ❌ | 下载模式（影响 Content-Disposition），默认 false 为预览模式 |
 | `no_cache` | bool | ❌ | 不使用 URL 缓存 |
+
+**`sort_by` 可选值**：
+
+| 值 | 行为 | 适用场景 |
+|----|------|----------|
+| （省略/空值） | 纯随机推荐，每个候选文件被选中概率相等 | 猜你喜欢、随机播放 |
+| `view_count_asc` | 优先推荐浏览量低的文件（加权 + 随机因子） | 长尾文件扶持、新内容冷启动 |
+| `view_count_desc` | 优先推荐浏览量高的文件（加权 + 随机因子） | 热门推荐、精选内容 |
+| `recommend_count_asc` | 优先推荐被推荐次数少的文件（加权 + 随机因子） | 确保所有文件都有曝光机会 |
+| `liked_only` | **只从当前用户点赞过的文件中推荐**，随机抽取 | 快速回看我收藏/点赞过的视频 |
+| 其他值 | 自动回退为纯随机 | — |
+
+> **⚠️ 兼容性**：`sort_by` 为新增可选参数，旧客户端不传该值时行为与原接口完全一致（纯随机），不存在破坏性变更。
+
+**`liked_only` 行为细节**：
+- 查询 `like_record` 表中当前用户的 `status=1` 点赞记录（`biz_type="video"`），取其 `item_id` 与候选集取交集
+- 从交集中随机抽取 `count` 个返回
+- 候选集中没有点赞过的文件时返回空 `files` 列表（不回退到全量推荐，避免语义漂移）
+- 与 `sort_by=view_count_asc` 等加权策略不同，`liked_only` 是**过滤**语义而非排序语义：结果必须全部在我点赞过的范围内
+
+**推荐算法说明**：
+
+**纯随机策略**（`sort_by` 省略）：从候选集中直接 `shuffle` 后截取前 `count` 个，无额外计算开销。
+
+**加权排序策略**：为避免极端统计值完全主导排序（导致推荐结果固化），采用 **"优先级权重 + 随机因子"** 的综合评分：
+
+```
+综合分 = log(1 + 统计值) / 缩放因子 + 随机因子[0, 1.0)
+```
+
+- `log(1 + x)` 压缩极端值差异，避免浏览量 100 万 vs 0 的差距完全抹除随机性
+- `/ 5.0` 缩放因子进一步缩小权重范围，让随机因子发挥合理影响
+- 随机因子保证即使极端差异下，"差"文件仍有被选中的机会
+
+以 `view_count_asc` 为例，浏览量 0 的文件优先级权重为 0，浏览量 10000 的文件权重为 `log(10001)/5 ≈ -1.84`；最终分数叠加 [0,1) 的随机因子后，长尾文件得分普遍高于热门文件，但热门文件不会完全从推荐中消失。
+
+**统计字段说明**：
+
+推荐接口依赖两个持久化统计字段，在文件实体上维护：
+
+| 字段 | 递增时机 | 更新方式 |
+|------|----------|----------|
+| `view_count` | 用户通过下载/预览 URL 访问文件时（`HookTypeBeforeDownload`） | SQL 原子递增 `UPDATE ... SET view_count = view_count + 1` |
+| `recommend_count` | 文件被推荐接口返回给客户端时 | 同上，批量原子递增 |
+
+统计字段通过数据库迁移自动添加（`ALTER TABLE files ADD COLUMN view_count INT DEFAULT 0`），存量文件默认值为 0，无需历史数据迁移。
 
 **响应**：
 ```json
@@ -963,7 +1036,9 @@ GET /api/v4/file/recommend?uri=cloudreve://my/&count=10&download=false
           {
             "url": "https://cdn.example.com/path/to/file?sign=xxx"
           }
-        ]
+        ],
+        "liked": true,
+        "likeCount": 12
       }
     ],
     "expires": "2026-10-27T12:00:00Z"
@@ -971,7 +1046,13 @@ GET /api/v4/file/recommend?uri=cloudreve://my/&count=10&download=false
 }
 ```
 
-**说明**：实现上先按默认排序取一个较大的候选集（`count × 5`，上限为导航器最大页大小），其中的目录递归展开后，再打乱并截取 `count` 个。因此随机范围是该目录排序靠前的候选集；目录内文件不足时返回全部文件。单个目录遍历失败时跳过该目录，不影响其余结果。
+**实现细节**：
+- 先按默认排序取一个较大的候选集（`count × 5`，上限为导航器最大页大小），其中的目录递归展开后进入推荐流程
+- **纯随机**路径：直接 `shuffle` 截取，性能最优
+- **加权**路径：从 `dbfs.File.Model` 直接读取统计字段，计算综合分后排序截取，无额外 DB 查询
+- 推荐成功后批量原子递增 `recommend_count`；统计更新失败不影响推荐结果的可用性（降级为纯推荐成功）
+- 统计字段 `view_count` 在 `DBFS.ExecuteNavigatorHooks` 中自动递增，不影响推荐接口调用链路
+- 目录内文件不足时返回全部文件；单个目录遍历失败时跳过该目录，不影响其余结果
 
 #### 4.10 下载/预览文件内容
 
@@ -1654,6 +1735,555 @@ GET /api/v4/auth/admin/summary
 | POST | `/api/v4/auth/admin/tool/thumbExecutable` | 测试缩略图生成器 |
 | POST | `/api/v4/auth/admin/tool/mail` | 发送测试邮件 |
 | DELETE | `/api/v4/auth/admin/tool/entityUrlCache` | 清除 Entity URL 缓存 |
+
+---
+
+### 10. 点赞互动
+
+点赞接口用于对视频等内容点赞/取消点赞，并查询当前用户的点赞列表。所有接口均需登录（走与文件接口相同的 Token / Session 鉴权）。
+
+> 说明：前端无需感知 `HashIDSalt`，`itemId` 传文件列表接口返回的 `id`（HashID 字符串，如 `"leTR"`）即可，后端自动解码。文件也可直接传数字 ID。
+
+#### 10.1 点赞 / 取消点赞
+
+```
+POST /api/v4/interact/like
+```
+
+**请求体**：
+
+```json
+{
+  "bizType": "video",
+  "itemId": 2,
+  "action": 1
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `bizType` | string | ✅ | 业务类型，当前支持 `video`，`comment` 预留 |
+| `itemId` | string | ✅ | 目标资源 ID。对 `video` 类型可传文件 HashID（如 `"leTR"`，与文件列表返回的 `id` 一致）或原始数字 ID；对其他类型仅接受数字 |
+| `action` | int | ✅ | `1` 点赞，`0` 取消点赞 |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "liked": true,
+    "likeCount": 1
+  },
+  "msg": ""
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `liked` | 操作后的点赞状态 |
+| `likeCount` | 操作后的最新点赞总数 |
+
+**行为说明**：
+
+- 幂等：重复点赞不会重复计数，重复取消也不会把计数减为负数。
+- 防重复提交：同一用户对同一内容 3 秒内重复操作返回 `40091`；操作失败时锁会立即释放，可马上重试。
+- 频率限制：每用户 60 次/分钟，超出返回 `40091`。
+- 配置 Redis 时由 Redis 承担实时计数并通过异步批量队列落库，接口返回的是实时计数；未配置 Redis 时直接读写数据库。
+
+#### 10.2 查询点赞状态
+
+```
+GET /api/v4/interact/like/status?bizType=video&itemId=2
+```
+
+**Query 参数**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `bizType` | string | ✅ | 业务类型 |
+| `itemId` | string | ✅ | 目标资源 ID，规则见 10.1 |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "liked": true
+  },
+  "msg": ""
+}
+```
+
+#### 10.3 获取点赞列表
+
+```
+GET /api/v4/interact/like/list?cursor=0&pageSize=20&bizType=video
+```
+
+**Query 参数**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `userId` | int | ❌ | 目标用户 ID，默认当前登录用户 |
+| `cursor` | int | ❌ | 偏移量，默认 `0`；传上次响应的 `nextCursor` |
+| `pageSize` | int | ❌ | 每页数量，默认 `20`，最大 `100` |
+| `bizType` | string | ❌ | 按业务类型过滤；不传则返回全部类型 |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "items": [
+      {
+        "bizType": "video",
+        "itemId": 2,
+        "likedAt": 1793626785000,
+        "likeCount": 1,
+        "file": {
+          "type": 0,
+          "id": "leTR",
+          "name": "video.mp4",
+          "created_at": "2026-10-26T18:04:14+08:00",
+          "updated_at": "2026-10-26T19:27:08+08:00",
+          "size": 781647,
+          "metadata": {
+            "music:format": "MP4"
+          },
+          "path": "cloudreve://my/video.mp4",
+          "owned": true,
+          "urls": [
+            {
+              "url": "https://cdn.example.com/path/to/file?sign=xxx",
+              "stream_saver_display_name": ""
+            }
+          ]
+        }
+      }
+    ],
+    "nextCursor": 1,
+    "hasMore": false
+  },
+  "msg": ""
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `items[].bizType` | 业务类型 |
+| `items[].itemId` | 被点赞资源的数据库 ID |
+| `items[].likedAt` | 点赞时间，Unix 毫秒 |
+| `items[].likeCount` | 该资源当前点赞总数 |
+| `items[].file` | 文件信息，结构与 4.9.1 的文件 item 一致，含同格式的临时预览 `urls`；仅 `bizType=video` 且文件仍存在时返回，否则省略 |
+| `nextCursor` | 下一页偏移量 |
+| `hasMore` | 是否还有更多数据 |
+
+**行为说明**：
+
+- 列表按点赞时间倒序（最近点赞在前）。
+- `file.urls` 仅对当前请求者自己拥有的文件（`owned=true` 且 `type=0`）生成；文件夹、他人文件或 URL 生成失败时省略 `urls`，不影响列表其余数据。
+- `file.path` 为 `cloudreve://my/...` 格式，与文件接口返回一致。
+- 缓存覆盖最近 1000 条点赞；更深的翻页会自动回源数据库，对调用方透明。
+- 指定 `bizType` 过滤时直接查询数据库。
+
+**错误码**：
+
+| Code | 场景 |
+|------|------|
+| `401` | 未登录 |
+| `40001` | `itemId` 或 `action` 参数非法 |
+| `40090` | `bizType` 不支持 |
+| `40091` | 操作过于频繁 |
+
+---
+
+### 11. 弹幕
+
+弹幕接口用于视频播放器的时间轴弹幕。发送、拉取、删除接口需要登录；实时通道使用一次性票据或 Session Cookie 鉴权。功能受设置项 `danmaku_enabled` 控制，关闭后所有弹幕接口返回 `40110`。
+
+**基础约束**：
+
+- 滚动弹幕最多 50 个字符，顶部/底部弹幕最多 30 个字符；换行、控制字符和零宽字符会被清理。
+- `positionMs` 必须落在视频时长内；文件缺少时长元数据时最多允许 24 小时。
+- 发送频率：同一用户 2 秒内最多 1 条、每分钟 20 条、每天 200 条；同一用户对同一文件 10 分钟内不可发送完全相同的内容。
+- 当前未启用内容审核链路，所有弹幕发送后直接发布，状态为 `1`；`status=0`、`40111` 为后续审核功能预留。
+- 颜色仅允许 8 种预设值：`0xFFFFFF`、`0xFF0000`、`0x00FF00`、`0x0000FF`、`0xFFFF00`、`0xFF00FF`、`0x00FFFF`、`0xFF8800`；`0` 表示使用默认白色。
+- 弹幕按 `positionMs` 每 30 秒一个分段缓存，单次拉取最多覆盖 3 个分段（90 秒）。
+
+#### 11.1 发送弹幕
+
+```
+POST /api/v4/danmaku
+```
+
+**请求体**：
+
+```json
+{
+  "fileId": "leTR",
+  "content": "这个镜头太帅了",
+  "positionMs": 32500,
+  "mode": 1,
+  "color": 16777215,
+  "fontSize": 1,
+  "clientMsgId": "c1f7a0e4-2f3b-4a5e-9d2a-1b2c3d4e5f60"
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `fileId` | string | ✅ | 视频文件 HashID |
+| `content` | string | ✅ | 弹幕内容，长度见基础约束 |
+| `positionMs` | int | ✅ | 相对视频起点的毫秒数，可为 `0` |
+| `mode` | int | ❌ | `1` 滚动（默认）、`2` 顶部、`3` 底部 |
+| `color` | int | ❌ | `0xRRGGBB`，默认 `0xFFFFFF` |
+| `fontSize` | int | ❌ | `1` 小、`2` 中、`3` 大，默认 `1` |
+| `clientMsgId` | string | ❌ | 客户端幂等 ID，最长 64；重试时传相同值可避免重复创建 |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "id": 2048,
+    "status": 1,
+    "positionMs": 32500,
+    "createdAt": 1797235000000
+  },
+  "msg": ""
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `id` | 弹幕 ID |
+| `status` | `0` 审核中（预留，当前不会产生）、`1` 已发布、`3` 已删除、`4` 已隐藏 |
+| `positionMs` | 实际落库的时间点 |
+| `createdAt` | 创建时间，Unix 毫秒 |
+
+**行为说明**：
+
+- 相同 `clientMsgId` 重复提交时直接返回已存在的弹幕。
+- 发送成功后通过 WebSocket/SSE 向同房间广播 `danmaku` 事件。
+- 当前未启用审核流程，发送成功后直接写入 `status=1` 并广播；后续接入审核时可使用 `status=0` 表示待审。
+
+#### 11.2 拉取弹幕
+
+```
+GET /api/v4/danmaku/list?fileId=leTR&fromMs=30000&toMs=60000&pageSize=100
+```
+
+**Query 参数**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `fileId` | string | ✅ | 视频文件 HashID |
+| `fromMs` | int | ❌ | 起始时间，默认 `0` |
+| `toMs` | int | ❌ | 结束时间，默认 `fromMs + 30000` |
+| `cursor` | string | ❌ | 上一页返回的 `nextCursor` |
+| `pageSize` | int | ❌ | 默认 `100`，最大 `200` |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "items": [
+      {
+        "id": 2048,
+        "content": "这个镜头太帅了",
+        "positionMs": 32500,
+        "mode": 1,
+        "color": 16777215,
+        "fontSize": 1,
+        "status": 1,
+        "createdAt": 1797235000000,
+        "owner": {
+          "id": "b3VY",
+          "nick": "Alice",
+          "avatar": "https://example.com/avatar.png"
+        },
+        "self": false
+      }
+    ],
+    "nextCursor": "MzI1MDA6MjA0OA",
+    "hasMore": false
+  },
+  "msg": ""
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `items[].owner` | 发送者脱敏信息；用户已删除时省略 |
+| `items[].self` | 是否为当前用户发送 |
+| `items[].status` | 当前固定为 `1`；`0` 为后续审核功能预留 |
+| `nextCursor` | 下一页游标，已按 `positionMs + id` 编码 |
+| `hasMore` | 是否还有更多数据 |
+
+**行为说明**：
+
+- 结果按 `positionMs`、`id` 升序排列；游标分页不会重复或遗漏。
+- 当前只返回已发布弹幕；审核中弹幕的可见性逻辑已保留，待审核链路启用后生效。
+- 被当前用户屏蔽的发送者会被过滤。
+- 配置 Redis 时优先读取分段缓存，缓存缺失或分段达到容量上限时回源数据库并回填。
+
+#### 11.3 删除弹幕
+
+```
+DELETE /api/v4/danmaku/2048
+```
+
+仅弹幕作者或管理员可删除。成功返回 `{"code":0,"data":null}`，并通过实时通道广播 `retract` 事件。
+
+#### 11.4 获取 WebSocket 票据
+
+```
+POST /api/v4/danmaku/ws-ticket
+```
+
+**请求体**：
+
+```json
+{ "fileId": "leTR" }
+```
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "ticket": "9f2c...",
+    "expiresIn": 60,
+    "wsUrl": "/api/v4/danmaku/ws?fileId=leTR&ticket=9f2c..."
+  },
+  "msg": ""
+}
+```
+
+票据一次性使用，有效期 60 秒；连接成功后立即失效。
+
+#### 11.5 WebSocket 实时通道
+
+```
+GET /api/v4/danmaku/ws?fileId=leTR&ticket=9f2c...
+```
+
+- 优先使用 `ticket` 鉴权；不传 `ticket` 时回退到 Session Cookie。
+- `Origin` 必须与请求 Host 或站点配置的 URL 一致。
+- 单实例单房间最多 5000 个连接；连接建立后服务端先下发 `joined` 和最近 30 秒的弹幕。
+
+**服务端 → 客户端事件**：
+
+| `type` | 说明 |
+|--------|------|
+| `joined` | 加入成功，字段：`room`、`serverTime` |
+| `danmaku` | 新弹幕，字段：`eventId`、`data`（结构同 11.2 的 item） |
+| `ack` | 发送确认，字段：`clientMsgId`、`id`、`status` |
+| `retract` | 弹幕撤回，字段：`id` |
+| `ping` | 服务端心跳（25 秒），字段：`ts` |
+| `pong` | 心跳响应，字段：`ts` |
+| `error` | 错误，字段：`code`、`message` |
+
+**客户端 → 服务端事件**：
+
+```json
+{ "type": "send", "clientMsgId": "c1f7...", "content": "来了", "positionMs": 33000, "mode": 1, "color": 16777215, "fontSize": 1 }
+```
+
+| `type` | 说明 |
+|--------|------|
+| `join` | 重新请求 `joined` 与最近弹幕 |
+| `send` | 发送弹幕，字段同 11.1 请求体（`fileId` 可省略） |
+| `ping` / `pong` | 心跳 |
+| `leave` | 主动离开房间 |
+
+**说明**：
+
+- 单连接发送上限 5 条/秒；超出返回 `error` 事件 `40112`。
+- 客户端收到 `danmaku` 时按 `eventId` 去重；断线重连后先用 11.2 补齐历史，再按 ID 去重合并最近弹幕。
+- 不支持 WebSocket 的客户端使用 11.6 的 SSE 通道。
+
+#### 11.6 SSE 降级通道
+
+```
+GET /api/v4/danmaku/stream?fileId=leTR&ticket=9f2c...
+```
+
+响应 `Content-Type: text/event-stream`，每行格式为 `data: {JSON}\n\n`，JSON 结构与 WebSocket 事件一致；每 15 秒发送一次 `: ping` 注释保活。鉴权规则同 11.5。
+
+#### 11.7 举报弹幕
+
+```
+POST /api/v4/interact/report
+```
+
+**请求体**：
+
+```json
+{
+  "bizType": "danmaku",
+  "itemId": 2048,
+  "reasonCode": 1,
+  "detail": "广告引流"
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `bizType` | string | ✅ | 当前仅支持 `danmaku` |
+| `itemId` | int | ✅ | 弹幕 ID |
+| `reasonCode` | int | ✅ | `1` 垃圾广告、`2` 辱骂攻击、`3` 色情低俗、`4` 违法违规、`5` 侵权、`6` 其他 |
+| `detail` | string | ❌ | 补充说明，最多 500 字符 |
+
+**响应**：
+
+```json
+{ "code": 0, "data": { "reported": true }, "msg": "" }
+```
+
+同一用户对同一条弹幕只能举报一次；24 小时内被 3 个不同用户举报时自动隐藏该弹幕并广播 `retract`。
+
+#### 11.8 我发送的弹幕
+
+```
+GET /api/v4/danmaku/mine?page=1&pageSize=20
+```
+
+**Query 参数**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `page` | int | ❌ | 页码，从 `1` 开始，默认 `1` |
+| `pageSize` | int | ❌ | 每页数量，默认 `20`，最大 `100` |
+
+**响应**：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "items": [
+      {
+        "id": 2048,
+        "content": "这个镜头太帅了",
+        "positionMs": 32500,
+        "mode": 1,
+        "color": 16777215,
+        "fontSize": 1,
+        "status": 1,
+        "createdAt": 1797235000000,
+        "self": true,
+        "file": {
+          "type": 1,
+          "id": "leTR",
+          "name": "demo.mp4",
+          "created_at": "2026-12-01T12:00:00+08:00",
+          "updated_at": "2026-12-01T12:00:00+08:00",
+          "size": 104857600,
+          "owned": true,
+          "urls": [{ "url": "https://example.com/api/v4/file/content/xxx" }]
+        }
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20,
+    "expires": "2026-12-14T18:00:00+08:00"
+  },
+  "msg": ""
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `items[].status` | `0` 审核中（预留）、`1` 已发布、`2` 已拒绝、`4` 已隐藏 |
+| `items[].file` | 弹幕所属文件；文件已不存在时省略 |
+| `items[].file.urls` | 临时播放地址，可直接用于播放器；文件不属于当前用户时不生成 |
+| `total` | 当前用户的弹幕总数（不含已删除） |
+| `expires` | 本次返回的 URL 中最早的过期时间；未生成任何 URL 时省略 |
+
+**行为说明**：
+
+- 按 `createdAt`、`id` 倒序排列，已删除的弹幕不会返回。
+- `file.urls` 与文件列表接口中的临时 URL 一致，过期后需重新请求本接口。
+
+#### 11.9 管理端举报列表
+
+```
+GET /api/v4/admin/danmaku/reports?page=1&pageSize=20&status=0
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `page` | int | ❌ | 页码，默认 `1` |
+| `pageSize` | int | ❌ | 每页数量，默认 `20`，最大 `100` |
+| `status` | int | ❌ | `0` 待处理、`1` 已处理、`2` 已驳回 |
+
+响应：
+
+```json
+{
+  "code": 0,
+  "data": {
+    "items": [
+      {
+        "id": 12,
+        "bizType": "danmaku",
+        "itemId": 2048,
+        "reasonCode": 1,
+        "detail": "广告引流",
+        "status": 0,
+        "createdAt": 1797235100000,
+        "reporter": { "id": "b3VY", "nick": "Alice" },
+        "danmaku": { "id": 2048, "content": "这个镜头太帅了", "positionMs": 32500, "status": 1 }
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "msg": ""
+}
+```
+
+#### 11.10 管理端隐藏 / 恢复弹幕
+
+```
+POST /api/v4/admin/danmaku/2048/hide
+```
+
+**请求体**：
+
+```json
+{ "hidden": true }
+```
+
+`hidden=true` 将弹幕状态改为 `4` 并广播 `retract`；`hidden=false` 恢复为 `1`。隐藏时同一条弹幕的待处理举报会标记为已处理。
+
+举报、删除、隐藏、恢复等治理动作会写入 `moderation_log`（`biz_type=danmaku`），便于审计追溯。
+
+#### 11.11 弹幕错误码
+
+| Code | 场景 |
+|------|------|
+| `40110` | 弹幕功能未开启 |
+| `40111` | 内容未通过审核（预留，当前不会返回） |
+| `40112` | 发送过于频繁（用户级或连接级限流） |
+| `40113` | 非作者/管理员尝试删除 |
+| `40114` | 文件或弹幕不存在、已删除 |
+| `40115` | `positionMs` 超出视频时长 |
+| `40116` | 10 分钟内发送了完全相同的内容 |
+| `40117` | `mode`、`color`、`fontSize` 非法 |
+| `40118` | WebSocket/SSE 票据无效或过期 |
+| `40119` | 房间连接数已满 |
+| `40120` | 重复举报、举报自己的弹幕 |
 
 ---
 

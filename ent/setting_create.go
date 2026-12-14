@@ -149,6 +149,11 @@ func (sc *SettingCreate) check() error {
 	if _, ok := sc.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Setting.name"`)}
 	}
+	if v, ok := sc.mutation.Name(); ok {
+		if err := setting.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Setting.name": %w`, err)}
+		}
+	}
 	return nil
 }
 

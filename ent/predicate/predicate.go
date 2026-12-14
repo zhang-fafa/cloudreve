@@ -6,6 +6,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// Danmaku is the predicate function for danmaku builders.
+type Danmaku func(*sql.Selector)
+
+// DanmakuBlock is the predicate function for danmakublock builders.
+type DanmakuBlock func(*sql.Selector)
+
 // DavAccount is the predicate function for davaccount builders.
 type DavAccount func(*sql.Selector)
 
@@ -24,8 +30,20 @@ type FsEvent func(*sql.Selector)
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)
 
+// InteractionReport is the predicate function for interactionreport builders.
+type InteractionReport func(*sql.Selector)
+
+// LikeCount is the predicate function for likecount builders.
+type LikeCount func(*sql.Selector)
+
+// LikeRecord is the predicate function for likerecord builders.
+type LikeRecord func(*sql.Selector)
+
 // Metadata is the predicate function for metadata builders.
 type Metadata func(*sql.Selector)
+
+// ModerationLog is the predicate function for moderationlog builders.
+type ModerationLog func(*sql.Selector)
 
 // Node is the predicate function for node builders.
 type Node func(*sql.Selector)
